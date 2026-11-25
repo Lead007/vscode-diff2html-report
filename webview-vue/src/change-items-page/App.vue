@@ -11,6 +11,7 @@ import { ExportContent } from '../../../src/htmlTemplate';
 import DiffFileList from './DiffFileList.vue';
 import type { ChangedFunction } from '../../../src/documentSymbols';
 import type { DiffBlock } from 'diff2html/lib/types';
+import MyHeader from '../MyHeader.vue';
 
 // 扩展宿主传入的本次 Diff 文件和函数数据。
 const props = defineProps<DiffReviewData>();
@@ -410,24 +411,16 @@ function exportReport(darkMode: boolean): void {
 		:total-added="props.totalAdded" :total-deleted="props.totalDeleted"
 		@back="isPreviewingReport = false" @export="exportReport" />
 	<div v-else class="min-h-screen">
-		<header class="flex items-center justify-between px-4 py-3">
-			<div class="flex items-center gap-3">
-				<div class="review-app-icon flex items-center justify-center w-10 h-10 rounded-lg">
-					<el-icon class="text-xl">
-						<Document />
-					</el-icon>
-				</div>
-				<div class="flex flex-col">
-					<strong class="text-base font-semibold review-text-primary">{{ props.labels.appTitle }}</strong>
-						<div class="text-sm review-text-muted">{{ props.labels.subtitle }}</div>
-				</div>
-			</div>
-			<div class="flex items-center gap-3">
+		<MyHeader :title="props.labels.appTitle" :subtitle="props.labels.subtitle">
+			<template #icon>
+				<Document />
+			</template>
+			<template #buttons>
 				<el-button class="!rounded-md theme-clear-button"
 					@click="clearChangeItems">{{ props.labels.clearChanges }}</el-button>
 				<el-button class="!rounded-md" type="primary" :icon="Download" @click="previewHtml">{{ props.labels.previewHtml }}</el-button>
-			</div>
-		</header>
+			</template>
+		</MyHeader>
 
 		<main class="p-6 review-surface min-h-screen">
 			<div class="flex items-center justify-between">

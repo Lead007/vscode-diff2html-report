@@ -6,6 +6,7 @@ import DiffFile from './DiffFile.vue';
 import type { ChangeItem, DiffReviewConfigs, DiffReviewLabels } from './types';
 import { formatLabel } from '../shared';
 import DiffFileList from './DiffFileList.vue';
+import MyHeader from '../MyHeader.vue';
 import MyFooter from '../MyFooter.vue';
 
 const props = defineProps<{
@@ -69,19 +70,11 @@ onBeforeUnmount(() => {
 
 <template>
 	<div class="min-h-screen review-surface review-text-primary" :class="{ 'report-theme': true, dark: darkMode }">
-		<header class="flex flex-wrap items-center justify-between px-4 py-3">
-			<div class="flex min-w-0 items-center gap-3">
-				<div class="review-app-icon flex h-10 w-10 shrink-0 items-center justify-center rounded-lg">
-					<el-icon class="text-xl">
-						<View />
-					</el-icon>
-				</div>
-				<div class="flex min-w-0 flex-col">
-					<strong class="text-base font-semibold">{{ props.labels.reportPreviewTitle }}</strong>
-					<div class="truncate text-sm review-text-muted">{{ props.labels.reportPreviewDescription }}</div>
-				</div>
-			</div>
-			<div class="flex flex-wrap items-center gap-3">
+		<MyHeader :title="props.labels.reportPreviewTitle" :subtitle="props.labels.reportPreviewDescription">
+			<template #icon>
+				<View />
+			</template>
+			<template #buttons>
 				<div class="flex items-center gap-2 text-xs">
 					<span class="review-text-muted">{{ darkMode ? props.labels.darkMode : props.labels.lightMode }}</span>
 					<el-switch v-model="darkMode" :aria-label="props.labels.themeMode" />
@@ -90,8 +83,8 @@ onBeforeUnmount(() => {
 					@click="emit('export', darkMode)">{{ props.labels.exportReport }}</el-button>
 				<el-button class="!rounded-md" type="info" :icon="Back"
 					@click="emit('back')">{{ props.labels.backToReview }}</el-button>
-			</div>
-		</header>
+			</template>
+		</MyHeader>
 
 		<main id="report-content"
 			class="report-theme mx-auto min-h-screen max-w-8xl p-4 review-surface review-text-primary md:p-8"
