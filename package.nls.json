@@ -82,7 +82,7 @@
     "diff2html-report.webview.changeitems.relatedFilesAndSymbols": "Related files and Symbols",
     "diff2html-report.webview.changeitems.selectSymbolHint": "Select files and symbols on the left first.",
     "diff2html-report.webview.changeitems.addedChangeItems": "Added change items",
-    "diff2html-report.webview.changeitems.emptyChangeItems": "Added notes will appear here.",
+    "diff2html-report.webview.changeitems.emptyChangeItems": "Please add change items before preview.",
     "diff2html-report.webview.changeitems.editChangeItem": "Edit change item",
     "diff2html-report.webview.changeitems.finishEditing": "Finish editing",
     "diff2html-report.webview.changeitems.deleteChangeItem": "Delete change item",

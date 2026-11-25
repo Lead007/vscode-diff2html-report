@@ -82,7 +82,7 @@
     "diff2html-report.webview.changeitems.relatedFilesAndSymbols": "关联的文件和符号",
     "diff2html-report.webview.changeitems.selectSymbolHint": "请先在左侧勾选文件和符号",
     "diff2html-report.webview.changeitems.addedChangeItems": "已添加的更改项",
-    "diff2html-report.webview.changeitems.emptyChangeItems": "添加的说明会显示在这里",
+    "diff2html-report.webview.changeitems.emptyChangeItems": "请添加更改项后预览",
     "diff2html-report.webview.changeitems.editChangeItem": "编辑更改项",
     "diff2html-report.webview.changeitems.finishEditing": "完成编辑",
     "diff2html-report.webview.changeitems.deleteChangeItem": "删除更改项",
