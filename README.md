@@ -111,6 +111,7 @@ For either command, select a base revision and a current revision from the avail
 | `diff2html-report.symbolDiffContextLines` | `3` | Unchanged context lines around changes in long symbols with a small change percentage. |
 | `diff2html-report.symbolDiffSymbolKinds` | `Class`, `Function`, `Method`, `Constructor`, `Operator`, `Struct` | VS Code document symbol kinds included in symbol-level analysis. |
 | `diff2html-report.defaultViewType` | `side-by-side` | View type used by the Diff preview and exported reports. The change-item review page always uses `line-by-line`. |
+| `diff2html-report.showFileListInChangeItemReport` | `Selected` | Which files to show in the change-item report preview and export: `All` files, only files associated with at least one change item (`Selected`), or no file list (`None`). |
 | `diff2html-report.showFooter` | `true` | Whether to show the footer in the Diff preview, the change-item report preview, and their exported reports. The change-item review page has no footer. |
 
 ### Q&A
@@ -281,6 +282,7 @@ See [CHANGELOG](https://github.com/Lead007/vscode-diff2html-report/blob/main/CHA
 | `diff2html-report.symbolDiffContextLines` | `3` | 内容长的符号仅有少量变更时，在变更周围显示的未修改上下文行数。 |
 | `diff2html-report.symbolDiffSymbolKinds` | `Class`、`Function`、`Method`、`Constructor`、`Operator`、`Struct` | 符号级分析包含的 VS Code 文档符号类型。 |
 | `diff2html-report.defaultViewType` | `side-by-side` | Diff 预览和导出报告使用的视图类型；更改项评审页始终使用 `line-by-line`。 |
+| `diff2html-report.showFileListInChangeItemReport` | `Selected` | 控制更改项报告预览和导出内容中的文件列表：`All` 显示全部文件，`Selected` 仅显示至少关联到一个更改项的文件，`None` 不显示文件列表。 |
 | `diff2html-report.showFooter` | `true` | 是否在 Diff 预览、更改项报告预览及两者的导出报告中显示页脚；更改项评审编辑页没有页脚。 |
 
 ### 常见问题

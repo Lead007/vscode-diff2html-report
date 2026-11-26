@@ -137,6 +137,7 @@ export interface DiffReviewLabels extends SharedLabels {
 
 export interface DiffReviewConfigs {
 	viewType: 'line-by-line' | 'side-by-side';
+	showFileListInChangeItemReport: 'All' | 'Selected' | 'None';
 	showFooter: boolean;
 }
 

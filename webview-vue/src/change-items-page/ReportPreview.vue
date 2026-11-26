@@ -50,6 +50,21 @@ const reportItems = computed(() => props.items.map(item => ({
 	}),
 })));
 
+const reportDiffFiles = computed(() => {
+	switch (props.configs.showFileListInChangeItemReport) {
+		case 'All':
+			return props.files.map(file => file.diffInfo);
+		case 'Selected': {
+			const selectedPaths = new Set(props.items.flatMap(item => item.entries.map(entry => entry.filePath)));
+			return props.files
+				.filter(file => selectedPaths.has(file.path))
+				.map(file => file.diffInfo);
+		}
+		case 'None':
+			return [];
+	}
+});
+
 function getChangeItemAnchorId(changeItemId: number): string {
 	return `change-item-${changeItemId}`;
 }
@@ -127,7 +142,8 @@ onBeforeUnmount(() => {
 				</div>
 			</el-card>
 
-			<DiffFileList :diff-files="props.files.map(f => f.diffInfo)" :labels="props.labels" />
+			<DiffFileList v-if="props.configs.showFileListInChangeItemReport !== 'None'"
+				:diff-files="reportDiffFiles" :labels="props.labels" />
 
 			<div class="mb-5">
 				<h1 class="mb-2 text-2xl font-bold">{{ props.labels.changeDescription }}</h1>

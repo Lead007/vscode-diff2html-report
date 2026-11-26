@@ -226,6 +226,7 @@ export function activate(context: vscode.ExtensionContext) {
 
 				const configs = {
 					viewType: extensionConfig.get<string>('defaultViewType'),
+					showFileListInChangeItemReport: extensionConfig.get<'All' | 'Selected' | 'None'>('showFileListInChangeItemReport'),
 					showFooter: extensionConfig.get<boolean>('showFooter')
 				};
 				return { diffInfo, changedFunctions, labels, configs, totalAdded, totalDeleted };
