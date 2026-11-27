@@ -51,7 +51,13 @@
   "activationEvents": [
     "onCommand:diff2html-report.showMenu",
     "onCommand:diff2html-report.generateDiffReport",
-    "onCommand:diff2html-report.generateChangeItemReport"
+    "onCommand:diff2html-report.generateChangeItemReport",
+    "onCommand:diff2html-report.generateDiffReport.inBrowser",
+    "onCommand:diff2html-report.generateChangeItemReport.inBrowser",
+    "onCommand:diff2html-report.diffReport.inWebview",
+    "onCommand:diff2html-report.diffReport.inBrowser",
+    "onCommand:diff2html-report.changeItemReport.inWebview",
+    "onCommand:diff2html-report.changeItemReport.inBrowser"
   ],
   "main": "./dist/extension.js",
   "contributes": {
@@ -198,24 +204,114 @@
         "title": "%diff2html-report.command.generateChangeItemReport%",
         "icon": "$(checklist)",
         "enablement": "scmProvider == git"
+      },
+      {
+        "command": "diff2html-report.generateDiffReport.inBrowser",
+        "title": "%diff2html-report.command.generateDiffReport.inBrowser%",
+        "icon": "$(globe)",
+        "enablement": "scmProvider == git"
+      },
+      {
+        "command": "diff2html-report.generateChangeItemReport.inBrowser",
+        "title": "%diff2html-report.command.generateChangeItemReport.inBrowser%",
+        "icon": "$(globe)",
+        "enablement": "scmProvider == git"
+      },
+      {
+        "command": "diff2html-report.diffReport.inWebview",
+        "title": "%diff2html-report.submenu.inVsCode%",
+        "icon": "$(git-compare)",
+        "enablement": "scmProvider == git"
+      },
+      {
+        "command": "diff2html-report.diffReport.inBrowser",
+        "title": "%diff2html-report.submenu.inBrowser%",
+        "icon": "$(globe)",
+        "enablement": "scmProvider == git"
+      },
+      {
+        "command": "diff2html-report.changeItemReport.inWebview",
+        "title": "%diff2html-report.submenu.inVsCode%",
+        "icon": "$(checklist)",
+        "enablement": "scmProvider == git"
+      },
+      {
+        "command": "diff2html-report.changeItemReport.inBrowser",
+        "title": "%diff2html-report.submenu.inBrowser%",
+        "icon": "$(globe)",
+        "enablement": "scmProvider == git"
+      }
+    ],
+    "submenus": [
+      {
+        "id": "diff2html-report.submenu.diffReport",
+        "label": "%diff2html-report.command.generateDiffReport%",
+        "icon": "$(git-compare)"
+      },
+      {
+        "id": "diff2html-report.submenu.changeItemReport",
+        "label": "%diff2html-report.command.generateChangeItemReport%",
+        "icon": "$(checklist)"
       }
     ],
     "menus": {
       "scm/title": [
         {
-          "command": "diff2html-report.generateDiffReport",
-          "when": "scmProvider == git",
-          "group": "z_export@2"
-        },
-        {
-          "command": "diff2html-report.generateChangeItemReport",
+          "submenu": "diff2html-report.submenu.diffReport",
           "when": "scmProvider == git",
           "group": "z_export@1"
+        },
+        {
+          "submenu": "diff2html-report.submenu.changeItemReport",
+          "when": "scmProvider == git",
+          "group": "z_export@2"
         },
         {
           "command": "diff2html-report.showMenu",
           "when": "scmProvider == git",
           "group": "navigation@9"
+        }
+      ],
+      "diff2html-report.submenu.diffReport": [
+        {
+          "command": "diff2html-report.diffReport.inWebview",
+          "when": "scmProvider == git",
+          "group": "1_view@1"
+        },
+        {
+          "command": "diff2html-report.diffReport.inBrowser",
+          "when": "scmProvider == git",
+          "group": "1_view@2"
+        }
+      ],
+      "diff2html-report.submenu.changeItemReport": [
+        {
+          "command": "diff2html-report.changeItemReport.inWebview",
+          "when": "scmProvider == git",
+          "group": "1_view@1"
+        },
+        {
+          "command": "diff2html-report.changeItemReport.inBrowser",
+          "when": "scmProvider == git",
+          "group": "1_view@2"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "diff2html-report.diffReport.inWebview",
+          "when": "false"
+        },
+        {
+          "command": "diff2html-report.diffReport.inBrowser",
+          "when": "false"
+        },
+        {
+          "command": "diff2html-report.changeItemReport.inWebview",
+          "when": "false"
+        },
+        {
+          "command": "diff2html-report.changeItemReport.inBrowser",
+          "when": "false"
         }
       ]
     }

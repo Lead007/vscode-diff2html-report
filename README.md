@@ -41,6 +41,9 @@ turns it into an artifact you can actually hand to someone:
 That's it. The exported file opens in any browser, needs no extension installed, and can be
 sent by email, attached to a ticket, or committed to a `docs/` folder.
 
+To keep the interactive review page out of VS Code, choose **Generate Diff Report in Browser** or **Generate Change Item Report in Browser** from the extension's report menu or Command Palette.
+The browser page is served locally while VS Code is running; its temporary link expires after an hours. Exporting from the browser downloads the standalone HTML file directly.
+
 ### Two commands, two kinds of report
 
 | | **Generate Diff Report** | **Generate Change Item Report** |
@@ -214,6 +217,8 @@ See [CHANGELOG](https://github.com/Lead007/vscode-diff2html-report/blob/main/CHA
 3. 运行 **生成差异报告** → 选择基准版本和当前版本 → 预览 → **导出 HTML**。
 
 导出的文件用任何浏览器都能打开，对方不需要装插件，可以直接发邮件、贴到工单里，或提交到仓库的 `docs/` 目录。
+
+如果希望交互式评审页面不占用 VS Code 渲染资源，可在扩展的报告菜单或命令面板中选择**在浏览器中生成差异报告** 或 **在浏览器中生成更改项报告**。浏览器页面由扩展在本机提供服务，需要 VS Code 保持运行，临时链接一小时后失效；在浏览器中导出时会直接下载独立 HTML 文件。
 
 ### 两个命令，两种报告
 

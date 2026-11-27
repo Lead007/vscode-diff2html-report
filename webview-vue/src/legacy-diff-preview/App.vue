@@ -2,14 +2,12 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { Download, Top, View } from '@element-plus/icons-vue';
 import type { LegacyDiffPreviewData } from './types';
-import { formatLabel, getExportStyles } from '../shared';
+import { formatLabel, getExportStyles, sendExport } from '../shared';
 import { ElMessage } from 'element-plus';
-import { ExportContent } from '../../../src/htmlTemplate';
 import MyHeader from '../MyHeader.vue';
 import MyFooter from '../MyFooter.vue';
 
 const props = defineProps<LegacyDiffPreviewData>();
-const vscodeApi = window.acquireVsCodeApi?.();
 
 let initialDarkMode = document.body.classList.contains('vscode-dark');
 const darkMode = ref(initialDarkMode);
@@ -27,33 +25,27 @@ onBeforeUnmount(() => {
 	);
 });
 
+/**
+ * @brief 导出当前完整 Diff 预览。
+ */
 function exportHtml(): void {
 	const reportContent = document.getElementById('diff-content');
-	if (!vscodeApi || !reportContent) {
+	if (!reportContent) {
 		ElMessage.error(props.labels.reportExportUnavailable);
 		return;
 	}
 
-	let styles: string;
 	try {
-		styles = getExportStyles();
+		sendExport({
+			title: props.labels.header,
+			styles: getExportStyles(),
+			htmlContent: reportContent.outerHTML,
+			darkMode: darkMode.value,
+		}, 'diff-report');
 	} catch (error) {
-		console.error('Failed to collect styles for the exported report.', error);
+		console.error('Failed to export the diff report.', error);
 		ElMessage.error(`${props.labels.reportExportUnavailable} ${String(error)}`);
-		return;
 	}
-
-	const exportContent: ExportContent = {
-		title: props.labels.header,
-		styles: styles,
-		htmlContent: reportContent.outerHTML,
-		darkMode: darkMode.value
-	}
-
-	vscodeApi.postMessage({
-		type: 'exportReport',
-		content: exportContent,
-	});
 }
 </script>
 

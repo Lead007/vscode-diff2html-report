@@ -6,8 +6,7 @@ import DiffFile from './DiffFile.vue';
 import EntryTree from './EntryTree.vue';
 import ReportPreview from './ReportPreview.vue';
 import { getChangedFunctionId, getDiffFileId, getFileLevelChangeId, ChangeEntry, ChangeItem, DiffReviewData } from './types.js';
-import { formatLabel, getExportStyles } from '../shared.js';
-import { ExportContent } from '../../../src/htmlTemplate';
+import { formatLabel, getExportStyles, sendExport } from '../shared.js';
 import DiffFileList from './DiffFileList.vue';
 import type { ChangedFunction } from '../../../src/documentSymbols';
 import type { DiffBlock } from 'diff2html/lib/types';
@@ -15,7 +14,6 @@ import MyHeader from '../MyHeader.vue';
 
 // 扩展宿主传入的本次 Diff 文件和函数数据。
 const props = defineProps<DiffReviewData>();
-const vscodeApi = window.acquireVsCodeApi?.();
 let initialDarkMode = document.body.classList.contains('vscode-dark');
 
 // Diff 概览区展示的文件列表。
@@ -379,29 +377,28 @@ function escapeHtml(value: string): string {
 	})[character] ?? character);
 }
 
+/**
+ * @brief 导出当前更改项报告预览。
+ * @param darkMode 是否以深色主题导出。
+ */
 function exportReport(darkMode: boolean): void {
 	const reportContent = document.getElementById('report-content');
-	if (!vscodeApi || !reportContent) {
+	if (!reportContent) {
 		ElMessage.error(props.labels.reportExportUnavailable);
 		return;
 	}
 
-	let styles: string;
 	try {
-		styles = getExportStyles();
+		sendExport({
+			title: props.labels.reportTitle,
+			styles: getExportStyles(),
+			htmlContent: reportContent.outerHTML,
+			darkMode,
+		}, 'change-items-report');
 	} catch (error) {
-		console.error('Failed to collect styles for the exported report.', error);
+		console.error('Failed to export the change items report.', error);
 		ElMessage.error(`${props.labels.reportExportUnavailable} ${String(error)}`);
-		return;
 	}
-
-	const exportContent: ExportContent = {
-		title: props.labels.reportTitle,
-		styles: styles,
-		htmlContent: reportContent.outerHTML,
-		darkMode: darkMode
-	}
-	vscodeApi.postMessage({ type: 'exportReport', content: exportContent });
 }
 </script>
 
