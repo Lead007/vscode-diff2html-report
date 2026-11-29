@@ -27,7 +27,7 @@
     "diff2html-report.showMenu.diff.detail": "Export original Diff between the selected refs as HTML page.",
     "diff2html-report.showMenu.changeItems.description": "Group by change items",
     "diff2html-report.showMenu.changeItems.detail": "Group by symbols and add a description for each modification",
-    "diff2html-report.showMenu.browser.detail": "Open the interactive report in your browser. The temporary link expires after four hours.",
+    "diff2html-report.showMenu.browser.detail": "Open the interactive report in your browser. The temporary link expires after one hour.",
     "diff2html-report.selectRepo.errorNoGitRepo": "Cannot execute command: No git repository found in the current workspace.",
     "diff2html-report.selectRepo.placeHolder": "Select a git repository",
     "diff2html-report.commitOption.description.head": "Current HEAD",

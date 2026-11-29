@@ -76,8 +76,6 @@ const totalChanged = computed(() => {
 					} else if (line.type === LineType.DELETE) {
 						result.push(0, 1);
 					}
-					console.log(line);
-					console.log(result);
 				}
 			};
 

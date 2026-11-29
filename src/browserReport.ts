@@ -27,7 +27,7 @@ const ASSET_CONTENT_TYPES: Record<string, string> = {
 
 /**
  * @brief 通过本机回环 HTTP 服务向外部浏览器提供编译后的 Vue 报告。
- * @details 报告数据仅保存在内存中，每个访问令牌四小时后失效。
+ * @details 报告数据仅保存在内存中，每个访问令牌一小时后失效。
  */
 export class BrowserReportServer implements vscode.Disposable {
 	private readonly webviewRoot: string;

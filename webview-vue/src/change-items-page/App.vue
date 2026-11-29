@@ -380,16 +380,6 @@ function previewHtml() {
 	isPreviewingReport.value = true;
 }
 
-function escapeHtml(value: string): string {
-	return value.replace(/[&<>"']/g, character => ({
-		'&': '&amp;',
-		'<': '&lt;',
-		'>': '&gt;',
-		'"': '&quot;',
-		"'": '&#39;',
-	})[character] ?? character);
-}
-
 /**
  * @brief 导出当前更改项报告预览。
  * @param darkMode 是否以深色主题导出。
