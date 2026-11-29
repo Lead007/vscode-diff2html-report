@@ -56,7 +56,7 @@
     "diff2html-report.webview.exportReport": "Export HTML",
     "diff2html-report.webview.reportExportUnavailable": "Could not export the report. Check that the report page is still available and try again.",
     "diff2html-report.webview.lineCountContent": "Size of changes : Added: {0} | Deleted: {1}",
-    "diff2html-report.webview.footerText": "Generated with Git Diff Report for VS Code ·",
+    "diff2html-report.webview.footerText": "Generated with \"{0}\" for VS Code ·",
     "diff2html-report.webview.footerPage": "Get the extension",
     "diff2html-report.webview.footerRepo": "GitHub Repository",
     "diff2html-report.webview.banner.reportRepoName": "Repository name",

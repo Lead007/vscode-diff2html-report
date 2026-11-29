@@ -272,7 +272,7 @@ onBeforeUnmount(() => {
 				</template>
 			</el-card>
 
-			<MyFooter v-if="props.configs.showFooter" :labels="props.labels"/>
+			<MyFooter v-if="props.configs.showFooter" :labels="props.labels" :footer-text="props.reportMeta.tool"/>
 		</main>
 
 		<el-backtop :right="50" :bottom="100" class="review-backtop">

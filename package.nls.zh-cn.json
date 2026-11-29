@@ -56,7 +56,7 @@
     "diff2html-report.webview.exportReport": "导出 HTML",
     "diff2html-report.webview.reportExportUnavailable": "无法导出报告，请检查报告页面是否仍可用后重试。",
     "diff2html-report.webview.lineCountContent": "更改规模：新增 {0} 行，删除 {1} 行",
-    "diff2html-report.webview.footerText": "生成自 VS Code 扩展 Git Diff Report ·",
+    "diff2html-report.webview.footerText": "生成自 VS Code 扩展 \"{0}\" ·",
     "diff2html-report.webview.footerPage": "获取扩展",
     "diff2html-report.webview.footerRepo": "GitHub 仓库",
     "diff2html-report.webview.banner.reportRepoName": "仓库名称",

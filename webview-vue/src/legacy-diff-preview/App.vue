@@ -92,7 +92,7 @@ function exportHtml(): void {
 
 			<div v-html="props.htmlContent"></div>
 
-			<MyFooter v-if="props.showFooter" :labels="props.labels"/>
+			<MyFooter v-if="props.showFooter" :labels="props.labels" :footer-text="props.reportMeta.tool"/>
 		</main>
 
 		<el-backtop :right="50" :bottom="100" class="review-backtop">
