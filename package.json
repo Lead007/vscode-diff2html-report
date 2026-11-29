@@ -7,7 +7,7 @@
     "theme": "dark"
   },
   "description": "%description%",
-  "version": "0.8.1",
+  "version": "0.9.0",
   "license": "MIT",
   "publisher": "Lead007",
   "engines": {
@@ -170,7 +170,7 @@
           "description": "%diff2html-report.configuration.defaultViewType%"
         },
         "diff2html-report.changeItemReportScope": {
-          "type":"string",
+          "type": "string",
           "enum": [
             "all",
             "selected",
