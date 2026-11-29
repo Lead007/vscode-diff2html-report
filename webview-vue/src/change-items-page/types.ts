@@ -1,7 +1,7 @@
 import { LineType } from 'diff2html/lib/types';
 import type { DiffBlock, DiffFile } from 'diff2html/lib/types';
 import type { ChangedFileFunctions, ChangedFunction } from '../../../src/documentSymbols';
-import type { SharedLabels } from '../shared';
+import type { SharedLabels, ReportMeta } from '../shared';
 import { ExportContent, ExportData } from '../../../src/htmlTemplate';
 
 function getLineNumber(value: unknown): number | undefined {
@@ -68,6 +68,7 @@ export interface DiffReviewData {
 	changedFunctions: ChangedFileFunctions[];
 	labels: DiffReviewLabels;
 	configs: DiffReviewConfigs;
+	reportMeta: ReportMeta;
 }
 
 export interface DiffReviewLabels extends SharedLabels {

@@ -12,12 +12,21 @@ import type { ChangedFileFunctions } from './documentSymbols';
 import { init, localize } from 'vscode-nls-i18n';
 import { getLineCount, runGitDiffCommand } from './scmHelper';
 import { randomBytes } from 'crypto';
+import * as path from 'path';
 import { appendLog, logger } from './logger';
 import { BrowserReportServer } from './browserReport';
 
 const WEBVIEW_PREFIX = 'diff2html-report.webview.';
+const BANNER_PREFIX = 'diff2html-report.webview.banner.';
 const DIFFVIEW_PREFIX = 'diff2html-report.webview.diffview.';
 const CHANGE_ITEM_PREFIX = 'diff2html-report.webview.changeitems.';
+
+/**
+ * @brief 统计 git diff 输出中涉及的文件数。
+ */
+function countDiffFiles(diffContent: string): number {
+	return diffContent.split('\n').filter(line => line.startsWith('diff --git ')).length;
+}
 
 async function getl18nWithPrefix(extensionUri: vscode.Uri, prefixes: string[]): Promise<Record<string, string>> {
 	const localizationUri = vscode.Uri.joinPath(extensionUri, 'package.nls.json');
@@ -172,6 +181,7 @@ export function activate(context: vscode.ExtensionContext) {
 				progress.report({ message: localize('diff2html-report.progress.generatingReport') });
 				return {
 					html: diff2html.html(diffContent, configuration),
+					fileCount: countDiffFiles(diffContent),
 				};
 			});
 			if (!htmlContent) {
@@ -185,8 +195,17 @@ export function activate(context: vscode.ExtensionContext) {
 				htmlContent: htmlContent.html,
 				totalAdded,
 				totalDeleted,
-				labels: await getl18nWithPrefix(context.extensionUri, [WEBVIEW_PREFIX, DIFFVIEW_PREFIX]),
-				showFooter: extensionConfig.get<boolean>('showFooter')
+				labels: await getl18nWithPrefix(context.extensionUri, [WEBVIEW_PREFIX, BANNER_PREFIX, DIFFVIEW_PREFIX]),
+				showFooter: extensionConfig.get<boolean>('showFooter'),
+				reportMeta: {
+					repositoryName: path.basename(selectedRepoPath),
+					rangeFrom: selectedBase.label,
+					rangeTo: selectedCur.label,
+					generatedAt: new Date().toLocaleDateString(),
+					tool: `${localize('displayName')}  v${context.extension.packageJSON.version}`,
+					viewType: (extensionConfig.get<string>('defaultViewType') ?? 'side-by-side') as 'line-by-line' | 'side-by-side',
+					fileCount: htmlContent.fileCount,
+				},
 			};
 			if (openInBrowser) {
 				// 浏览器模式复用上方生成的数据，只改变页面的承载位置。
@@ -284,14 +303,28 @@ export function activate(context: vscode.ExtensionContext) {
 					return;
 				}
 
-				const labels = await getl18nWithPrefix(context.extensionUri, [WEBVIEW_PREFIX, CHANGE_ITEM_PREFIX]);
+				const labels = await getl18nWithPrefix(context.extensionUri, [WEBVIEW_PREFIX, BANNER_PREFIX, CHANGE_ITEM_PREFIX]);
 
 				const configs = {
 					viewType: extensionConfig.get<string>('defaultViewType'),
 					changeItemReportScope: extensionConfig.get<'all' | 'selected' | 'none'>('changeItemReportScope'),
 					showFooter: extensionConfig.get<boolean>('showFooter')
 				};
-				return { diffInfo, changedFunctions, labels, configs };
+				return {
+					diffInfo,
+					changedFunctions,
+					labels,
+					configs,
+					reportMeta: {
+						repositoryName: path.basename(selectedRepoPath),
+						rangeFrom: selectedBase.label,
+						rangeTo: selectedCur.label,
+						generatedAt: new Date().toLocaleDateString(),
+						tool: `${localize('displayName')}  v${context.extension.packageJSON.version}`,
+						viewType: (configs.viewType ?? 'side-by-side') as 'line-by-line' | 'side-by-side',
+						fileCount: diffInfo.length,
+					},
+				};
 			});
 
 			if (!webViewContext) {

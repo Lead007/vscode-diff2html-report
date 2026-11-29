@@ -6,10 +6,12 @@ import type { DiffBlock } from 'diff2html/lib/types';
 import type { ChangedFileFunctions } from '../../../src/documentSymbols';
 import DiffFile from './DiffFile.vue';
 import type { ChangeItem, DiffReviewConfigs, DiffReviewLabels } from './types';
-import { formatLabel, TotalLineCount } from '../shared';
+import { formatLabel, getViewTypeLabel, TotalLineCount } from '../shared';
+import type { ReportBannerData, ReportMeta } from '../shared';
 import DiffFileList from './DiffFileList.vue';
 import MyHeader from '../MyHeader.vue';
 import MyFooter from '../MyFooter.vue';
+import ReportBanner from '../ReportBanner.vue';
 
 const props = defineProps<{
 	items: ChangeItem[];
@@ -17,6 +19,7 @@ const props = defineProps<{
 	labels: DiffReviewLabels;
 	initialDarkMode: boolean;
     configs: DiffReviewConfigs;
+    reportMeta: ReportMeta;
 }>();
 
 const emit = defineEmits<{
@@ -129,6 +132,44 @@ const reportDiffFiles = computed(() => {
 	}
 });
 
+const banner = computed<ReportBannerData>(() => {
+	const scope = props.configs.changeItemReportScope;
+	const metrics: ReportBannerData['metrics'] = [];
+	if (scope !== 'none') {
+		metrics.push(
+			{ label: props.labels.reportMetricChangeItems, value: props.items.length },
+			{ label: props.labels.reportMetricFiles, value: reportDiffFiles.value.length },
+			{ label: props.labels.reportMetricAdded, value: totalChanged.value.addedLines, tone: 'added' },
+			{ label: props.labels.reportMetricDeleted, value: totalChanged.value.deletedLines, tone: 'deleted' },
+		);
+	}
+
+	const scopeLabel = scope === 'all'
+		? props.labels.reportScopeAll
+		: scope === 'selected'
+			? props.labels.reportScopeSelected
+			: props.labels.reportScopeNone;
+	const note = scope === 'all'
+		? props.labels.reportNoteAll
+		: scope === 'selected'
+			? props.labels.reportNoteSelected
+			: props.labels.reportNoteNone;
+
+	return {
+		title: props.labels.reportTitle,
+		meta: [
+			{ label: props.labels.reportRepoName, value: props.reportMeta.repositoryName, tone: 'code' },
+			{ label: props.labels.reportGeneratedAt, value: props.reportMeta.generatedAt, tone: 'neutral' },
+			{ label: props.labels.reportRange, value: `${props.reportMeta.rangeFrom} → ${props.reportMeta.rangeTo}`, tone: 'code' },
+			{ label: props.labels.reportViewMode, value: getViewTypeLabel(props.labels, props.configs.viewType), tone: 'neutral' },
+			{ label: props.labels.reportScope, value: scopeLabel, tone: 'neutral' },
+			{ label: props.labels.reportTool, value: props.reportMeta.tool, tone: 'code' },
+		],
+		metrics,
+		note,
+	};
+});
+
 function getChangeItemAnchorId(changeItemId: number): string {
 	return `change-item-${changeItemId}`;
 }
@@ -168,13 +209,7 @@ onBeforeUnmount(() => {
 		<main id="report-content"
 			class="report-theme mx-auto min-h-screen max-w-8xl p-4 review-surface review-text-primary md:p-8"
 			:class="{ dark: darkMode }">
-			<div class="mb-5">
-				<h1 class="mb-2 text-2xl font-bold">{{ props.labels.reportTitle }}</h1>
-				<p v-if="props.configs.changeItemReportScope !== 'none'" class="text-sm review-text-muted">
-					{{ formatLabel(props.labels.lineCountContent, String(totalChanged.addedLines),
-						String(totalChanged.deletedLines)) }}
-				</p>
-			</div>
+			<ReportBanner :data="banner" />
 
 			<el-card class="mb-6">
 				<template #header>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { Check, Delete, Document, Download, Edit, Top } from '@element-plus/icons-vue';
 import DiffFile from './DiffFile.vue';
@@ -50,6 +50,11 @@ function scrollToDiffFile(filePath: string): void {
 // 已创建的更改说明列表。
 const changeItems = ref<ChangeItem[]>([]);
 const isPreviewingReport = ref(false);
+// 预览与编辑视图切换后回到页面顶部，避免停留在之前的滚动位置。
+watch(isPreviewingReport, async () => {
+	await nextTick();
+	window.scrollTo({ top: 0, behavior: 'instant' });
+});
 // 新增更改项表单的标题和描述草稿。
 const form = ref({ title: '', description: '' });
 // 当前进入编辑态的更改项 ID；为空时处于新增/浏览状态。
@@ -412,7 +417,7 @@ function exportReport(darkMode: boolean): void {
 
 <template>
 	<ReportPreview v-if="isPreviewingReport" :items="changeItems" :files="diffFunctionsFiles" :labels="props.labels"
-		:initial-dark-mode="initialDarkMode" :configs="props.configs"
+		:initial-dark-mode="initialDarkMode" :configs="props.configs" :report-meta="props.reportMeta"
 		@back="isPreviewingReport = false" @export="exportReport" />
 	<div v-else class="min-h-screen">
 		<MyHeader :title="props.labels.appTitle" :subtitle="props.labels.subtitle">

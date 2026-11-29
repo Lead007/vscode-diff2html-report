@@ -19,6 +19,61 @@ export interface SharedLabels {
     footerText: string;
     footerPage: string;
     footerRepo: string;
+
+    reportRepoName: string;
+    reportGeneratedAt: string;
+    reportRange: string;
+    reportViewMode: string;
+    reportScope: string;
+    reportTool: string;
+    reportScopeAll: string;
+    reportScopeSelected: string;
+    reportScopeNone: string;
+    reportViewLineByLine: string;
+    reportViewSideBySide: string;
+    reportMetricChangeItems: string;
+    reportMetricFiles: string;
+    reportMetricAdded: string;
+    reportMetricDeleted: string;
+    reportNoteAll: string;
+    reportNoteSelected: string;
+    reportNoteNone: string;
+}
+
+/**
+ * @brief 扩展宿主注入的报告元信息，两个报告页面共用。
+ */
+export interface ReportMeta {
+    repositoryName: string;
+    rangeFrom: string;
+    rangeTo: string;
+    generatedAt: string;
+    tool: string;
+    viewType: 'line-by-line' | 'side-by-side';
+    fileCount: number;
+}
+
+export interface ReportBannerMetaItem {
+    label: string;
+    value: string;
+    tone: 'neutral' | 'code';
+}
+
+export interface ReportBannerMetric {
+    label: string;
+    value: number;
+    tone?: 'neutral' | 'added' | 'deleted';
+}
+
+export interface ReportBannerData {
+    title: string;
+    meta: ReportBannerMetaItem[];
+    metrics: ReportBannerMetric[];
+    note?: string;
+}
+
+export function getViewTypeLabel(labels: SharedLabels, viewType: string): string {
+    return viewType === 'line-by-line' ? labels.reportViewLineByLine : labels.reportViewSideBySide;
 }
 
 export class TotalLineCount {
