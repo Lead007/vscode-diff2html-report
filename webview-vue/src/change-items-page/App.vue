@@ -6,7 +6,7 @@ import DiffFile from './DiffFile.vue';
 import EntryTree from './EntryTree.vue';
 import ReportPreview from './ReportPreview.vue';
 import { getChangedFunctionId, getDiffFileId, getFileLevelChangeId, ChangeEntry, ChangeItem, DiffReviewData } from './types.js';
-import { formatLabel, getExportStyles, sendExport } from '../shared.js';
+import { formatLabel, getExportStyles, sendExport, TotalLineCount } from '../shared.js';
 import DiffFileList from './DiffFileList.vue';
 import type { ChangedFunction } from '../../../src/documentSymbols';
 import type { DiffBlock } from 'diff2html/lib/types';
@@ -35,6 +35,14 @@ const diffFunctionsFiles = computed(() => diffFunctions.value.map((file) => ({
 // 当前所有文件中的变更函数总数。
 const diffFunctionsCount = computed(() => diffFunctionsFiles.value.reduce((sum, file) => sum + (file.functions?.length || 1), 0));
 
+// 当前所有文件中的新增删除行总数
+const totalChanged = computed(() => {
+	const result = new TotalLineCount();
+	props.diffInfo.forEach(item => result.push(item.addedLines, item.deletedLines));
+	return result;
+});
+
+// 滚动跳转
 function scrollToDiffFile(filePath: string): void {
     document.getElementById(getDiffFileId(filePath))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
@@ -405,7 +413,6 @@ function exportReport(darkMode: boolean): void {
 <template>
 	<ReportPreview v-if="isPreviewingReport" :items="changeItems" :files="diffFunctionsFiles" :labels="props.labels"
 		:initial-dark-mode="initialDarkMode" :configs="props.configs"
-		:total-added="props.totalAdded" :total-deleted="props.totalDeleted"
 		@back="isPreviewingReport = false" @export="exportReport" />
 	<div v-else class="min-h-screen">
 		<MyHeader :title="props.labels.appTitle" :subtitle="props.labels.subtitle">
@@ -425,8 +432,8 @@ function exportReport(darkMode: boolean): void {
 					<h1 class="text-3xl font-bold review-text-primary mb-2">{{ props.labels.pageTitle }}</h1>
 					<p class="review-text-muted">{{ props.labels.pageDescription }}</p>
 					<p class="text-sm review-text-muted">
-						{{ formatLabel(props.labels.lineCountContent, String(props.totalAdded),
-							String(props.totalDeleted)) }}
+						{{ formatLabel(props.labels.lineCountContent, String(totalChanged.addedLines),
+							String(totalChanged.deletedLines)) }}
 					</p>
 				</div>
 			</div>

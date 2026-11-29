@@ -68,8 +68,6 @@ export interface DiffReviewData {
 	changedFunctions: ChangedFileFunctions[];
 	labels: DiffReviewLabels;
 	configs: DiffReviewConfigs;
-	totalAdded: number,
-	totalDeleted: number,
 }
 
 export interface DiffReviewLabels extends SharedLabels {
@@ -137,7 +135,7 @@ export interface DiffReviewLabels extends SharedLabels {
 
 export interface DiffReviewConfigs {
 	viewType: 'line-by-line' | 'side-by-side';
-	showFileListInChangeItemReport: 'All' | 'Selected' | 'None';
+	changeItemReportScope: 'all' | 'selected' | 'none';
 	showFooter: boolean;
 }
 

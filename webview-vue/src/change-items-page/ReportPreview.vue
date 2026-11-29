@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { Back, Download, View, Top } from '@element-plus/icons-vue';
+import { LineType } from 'diff2html/lib/types';
+import type { DiffBlock } from 'diff2html/lib/types';
 import type { ChangedFileFunctions } from '../../../src/documentSymbols';
 import DiffFile from './DiffFile.vue';
 import type { ChangeItem, DiffReviewConfigs, DiffReviewLabels } from './types';
-import { formatLabel } from '../shared';
+import { formatLabel, TotalLineCount } from '../shared';
 import DiffFileList from './DiffFileList.vue';
 import MyHeader from '../MyHeader.vue';
 import MyFooter from '../MyFooter.vue';
@@ -13,8 +15,6 @@ const props = defineProps<{
 	items: ChangeItem[];
 	files: ChangedFileFunctions[];
 	labels: DiffReviewLabels;
-	totalAdded: number,
-	totalDeleted: number,
 	initialDarkMode: boolean;
     configs: DiffReviewConfigs;
 }>();
@@ -50,17 +50,81 @@ const reportItems = computed(() => props.items.map(item => ({
 	}),
 })));
 
+
+const totalChanged = computed(() => {
+	const result = new TotalLineCount();
+	switch (props.configs.changeItemReportScope) {
+		case 'all':
+			props.files.forEach(item => result.push(item.diffInfo.addedLines, item.diffInfo.deletedLines));
+			break;
+		case 'selected': {
+			// 既没有函数也没有文件级变更明细的条目表示整文件关联。
+			const wholeFileSelectedPaths = new Set(props.items.flatMap(item =>
+				item.entries
+					.filter(entry => !entry.functions && !entry.fileLevelChanges)
+					.map(entry => entry.filePath),
+			));
+			const countedFunctionIds = new Set<string>();
+			const countedFileLevelChangeIds = new Set<string>();
+			const addBlockLines = (block: DiffBlock) => {
+				for (const line of block.lines) {
+					if (line.type === LineType.INSERT) {
+						result.push(1, 0);
+					} else if (line.type === LineType.DELETE) {
+						result.push(0, 1);
+					}
+					console.log(line);
+					console.log(result);
+				}
+			};
+
+			props.items.forEach(item => item.entries.forEach(entry => {
+				// 整文件关联覆盖该文件的全部变更，其明细不重复统计。
+				if (wholeFileSelectedPaths.has(entry.filePath)) {
+					return;
+				}
+				// Map 的 key 即变更单元 ID，可直接用于跨更改项去重。
+				entry.functions?.forEach((fn, functionId) => {
+					if (countedFunctionIds.has(functionId)) {
+						return;
+					}
+					countedFunctionIds.add(functionId);
+					fn.diffBlocks.forEach(addBlockLines);
+				});
+				entry.fileLevelChanges?.forEach((block, changeId) => {
+					if (countedFileLevelChangeIds.has(changeId)) {
+						return;
+					}
+					countedFileLevelChangeIds.add(changeId);
+					addBlockLines(block);
+				});
+			}));
+
+			wholeFileSelectedPaths.forEach(filePath => {
+				const file = props.files.find(candidate => candidate.path === filePath);
+				if (file) {
+					result.push(file.diffInfo.addedLines, file.diffInfo.deletedLines);
+				}
+			});
+			break;
+		}
+		case 'none':
+			break;
+	}
+	return result;
+});
+
 const reportDiffFiles = computed(() => {
-	switch (props.configs.showFileListInChangeItemReport) {
-		case 'All':
+	switch (props.configs.changeItemReportScope) {
+		case 'all':
 			return props.files.map(file => file.diffInfo);
-		case 'Selected': {
+		case 'selected': {
 			const selectedPaths = new Set(props.items.flatMap(item => item.entries.map(entry => entry.filePath)));
 			return props.files
 				.filter(file => selectedPaths.has(file.path))
 				.map(file => file.diffInfo);
 		}
-		case 'None':
+		case 'none':
 			return [];
 	}
 });
@@ -106,9 +170,9 @@ onBeforeUnmount(() => {
 			:class="{ dark: darkMode }">
 			<div class="mb-5">
 				<h1 class="mb-2 text-2xl font-bold">{{ props.labels.reportTitle }}</h1>
-				<p class="text-sm review-text-muted">
-					{{ formatLabel(props.labels.lineCountContent, String(props.totalAdded),
-						String(props.totalDeleted)) }}
+				<p v-if="props.configs.changeItemReportScope !== 'none'" class="text-sm review-text-muted">
+					{{ formatLabel(props.labels.lineCountContent, String(totalChanged.addedLines),
+						String(totalChanged.deletedLines)) }}
 				</p>
 			</div>
 
@@ -142,7 +206,7 @@ onBeforeUnmount(() => {
 				</div>
 			</el-card>
 
-			<DiffFileList v-if="props.configs.showFileListInChangeItemReport !== 'None'"
+			<DiffFileList v-if="props.configs.changeItemReportScope !== 'none'"
 				:diff-files="reportDiffFiles" :labels="props.labels" />
 
 			<div class="mb-5">

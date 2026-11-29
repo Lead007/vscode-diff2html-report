@@ -169,15 +169,15 @@
           "default": "side-by-side",
           "description": "%diff2html-report.configuration.defaultViewType%"
         },
-        "diff2html-report.showFileListInChangeItemReport": {
+        "diff2html-report.changeItemReportScope": {
           "type":"string",
           "enum": [
-            "All",
-            "Selected",
-            "None"
+            "all",
+            "selected",
+            "none"
           ],
-          "default": "Selected",
-          "description": "%diff2html-report.configuration.showFileListInChangeItemReport%"
+          "default": "selected",
+          "description": "%diff2html-report.configuration.changeItemReportScope%"
         },
         "diff2html-report.showFooter": {
           "type": "boolean",

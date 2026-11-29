@@ -21,6 +21,16 @@ export interface SharedLabels {
     footerRepo: string;
 }
 
+export class TotalLineCount {
+    addedLines: number = 0;
+    deletedLines: number = 0;
+
+    push(added: number, deleted: number) {
+        this.addedLines += added;
+        this.deletedLines += deleted;
+    }
+}
+
 export function formatLabel(template: string, ...values: string[]): string {
     return template.replace(/\{(\d+)\}/g, (_match, index: string) => values[Number(index)] ?? '');
 }

@@ -262,8 +262,6 @@ export function activate(context: vscode.ExtensionContext) {
 					return;
 				}
 
-				const [totalAdded, totalDeleted] = await getLineCount(selectedRepoPath, selectedBase.label, selectedCur.label, enableOptionsStr);
-
 				progress.report({ message: localize('diff2html-report.progress.analyzingSymbols') });
 
 				const diffInfo = diff2html.parse(diffContent, { drawFileList: true, matching: 'lines', outputFormat: extensionConfig.get<string>('defaultViewType') as OutputFormatType });
@@ -290,10 +288,10 @@ export function activate(context: vscode.ExtensionContext) {
 
 				const configs = {
 					viewType: extensionConfig.get<string>('defaultViewType'),
-					showFileListInChangeItemReport: extensionConfig.get<'All' | 'Selected' | 'None'>('showFileListInChangeItemReport'),
+					changeItemReportScope: extensionConfig.get<'all' | 'selected' | 'none'>('changeItemReportScope'),
 					showFooter: extensionConfig.get<boolean>('showFooter')
 				};
-				return { diffInfo, changedFunctions, labels, configs, totalAdded, totalDeleted };
+				return { diffInfo, changedFunctions, labels, configs };
 			});
 
 			if (!webViewContext) {

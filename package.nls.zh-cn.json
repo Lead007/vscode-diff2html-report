@@ -12,7 +12,7 @@
     "diff2html-report.configuration.symbolDiffContextLines": "较长符号小幅修改时，在差异前后显示的未修改上下文行数。默认值为3行。",
     "diff2html-report.configuration.symbolDiffSymbolKinds": "符号级变更分析中需要关注的文档符号类型，可从 VS Code 符号类型中选择。默认值为 Class, Function, Method, Constructor, Operator 和 Struct。",
     "diff2html-report.configuration.defaultViewType": "Diff 预览和导出报告使用的视图类型；更改项评审页始终使用 line-by-line。",
-    "diff2html-report.configuration.showFileListInChangeItemReport": "控制更改项报告预览和导出内容中的文件列表：显示全部文件、仅显示已关联到更改项的文件，或不显示文件列表。",
+    "diff2html-report.configuration.changeItemReportScope": "控制更改项报告预览和导出内容中的文件列表及行数统计范围：`all` 显示全部文件并统计全部变更，`selected` 仅显示并统计已关联到更改项的文件，`none` 不显示文件列表和行数统计。",
     "diff2html-report.configuration.showFooter": "是否在 Diff 预览、更改项报告预览及两者的导出报告中显示页脚；更改项评审编辑页没有页脚。",
     "diff2html-report.command.showMenu": "生成报告 (HTML)",
     "diff2html-report.command.generateDiffReport": "生成差异报告",
