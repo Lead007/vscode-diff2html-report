@@ -41,6 +41,9 @@ turns it into an artifact you can actually hand to someone:
 That's it. The exported file opens in any browser, needs no extension installed, and can be
 sent by email, attached to a ticket, or committed to a `docs/` folder.
 
+To keep the interactive review page out of VS Code, choose **Generate Diff Report in Browser** or **Generate Change Item Report in Browser** from the extension's report menu or Command Palette.
+The browser page is served locally while VS Code is running; its temporary link expires after an hours. Exporting from the browser downloads the standalone HTML file directly.
+
 ### Two commands, two kinds of report
 
 | | **Generate Diff Report** | **Generate Change Item Report** |
@@ -111,6 +114,7 @@ For either command, select a base revision and a current revision from the avail
 | `diff2html-report.symbolDiffContextLines` | `3` | Unchanged context lines around changes in long symbols with a small change percentage. |
 | `diff2html-report.symbolDiffSymbolKinds` | `Class`, `Function`, `Method`, `Constructor`, `Operator`, `Struct` | VS Code document symbol kinds included in symbol-level analysis. |
 | `diff2html-report.defaultViewType` | `side-by-side` | View type used by the Diff preview and exported reports. The change-item review page always uses `line-by-line`. |
+| `diff2html-report.changeItemReportScope` | `selected` | Which files appear in the change-item report preview and export, and which files the line count summarizes: `all` files, only files associated with at least one change item (`selected`), or no file list and no line count (`none`). |
 | `diff2html-report.showFooter` | `true` | Whether to show the footer in the Diff preview, the change-item report preview, and their exported reports. The change-item review page has no footer. |
 
 ### Q&A
@@ -214,6 +218,8 @@ See [CHANGELOG](https://github.com/Lead007/vscode-diff2html-report/blob/main/CHA
 
 导出的文件用任何浏览器都能打开，对方不需要装插件，可以直接发邮件、贴到工单里，或提交到仓库的 `docs/` 目录。
 
+如果希望交互式评审页面不占用 VS Code 渲染资源，可在扩展的报告菜单或命令面板中选择**在浏览器中生成差异报告** 或 **在浏览器中生成更改项报告**。浏览器页面由扩展在本机提供服务，需要 VS Code 保持运行，临时链接一小时后失效；在浏览器中导出时会直接下载独立 HTML 文件。
+
 ### 两个命令，两种报告
 
 | | **生成差异报告** | **生成更改项报告** |
@@ -281,6 +287,7 @@ See [CHANGELOG](https://github.com/Lead007/vscode-diff2html-report/blob/main/CHA
 | `diff2html-report.symbolDiffContextLines` | `3` | 内容长的符号仅有少量变更时，在变更周围显示的未修改上下文行数。 |
 | `diff2html-report.symbolDiffSymbolKinds` | `Class`、`Function`、`Method`、`Constructor`、`Operator`、`Struct` | 符号级分析包含的 VS Code 文档符号类型。 |
 | `diff2html-report.defaultViewType` | `side-by-side` | Diff 预览和导出报告使用的视图类型；更改项评审页始终使用 `line-by-line`。 |
+| `diff2html-report.changeItemReportScope` | `selected` | 控制更改项报告预览和导出内容中的文件列表及行数统计范围：`all` 显示全部文件并统计全部变更，`selected` 仅显示并统计至少关联到一个更改项的文件，`none` 不显示文件列表和行数统计。 |
 | `diff2html-report.showFooter` | `true` | 是否在 Diff 预览、更改项报告预览及两者的导出报告中显示页脚；更改项评审编辑页没有页脚。 |
 
 ### 常见问题

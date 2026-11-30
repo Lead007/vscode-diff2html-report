@@ -1,20 +1,19 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { Check, Delete, Document, Download, Edit, Top } from '@element-plus/icons-vue';
 import DiffFile from './DiffFile.vue';
 import EntryTree from './EntryTree.vue';
 import ReportPreview from './ReportPreview.vue';
 import { getChangedFunctionId, getDiffFileId, getFileLevelChangeId, ChangeEntry, ChangeItem, DiffReviewData } from './types.js';
-import { formatLabel, getExportStyles } from '../shared.js';
-import { ExportContent } from '../../../src/htmlTemplate';
+import { formatLabel, getExportStyles, sendExport, TotalLineCount } from '../shared.js';
 import DiffFileList from './DiffFileList.vue';
 import type { ChangedFunction } from '../../../src/documentSymbols';
 import type { DiffBlock } from 'diff2html/lib/types';
+import MyHeader from '../MyHeader.vue';
 
 // 扩展宿主传入的本次 Diff 文件和函数数据。
 const props = defineProps<DiffReviewData>();
-const vscodeApi = window.acquireVsCodeApi?.();
 let initialDarkMode = document.body.classList.contains('vscode-dark');
 
 // Diff 概览区展示的文件列表。
@@ -36,6 +35,14 @@ const diffFunctionsFiles = computed(() => diffFunctions.value.map((file) => ({
 // 当前所有文件中的变更函数总数。
 const diffFunctionsCount = computed(() => diffFunctionsFiles.value.reduce((sum, file) => sum + (file.functions?.length || 1), 0));
 
+// 当前所有文件中的新增删除行总数
+const totalChanged = computed(() => {
+	const result = new TotalLineCount();
+	props.diffInfo.forEach(item => result.push(item.addedLines, item.deletedLines));
+	return result;
+});
+
+// 滚动跳转
 function scrollToDiffFile(filePath: string): void {
     document.getElementById(getDiffFileId(filePath))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
@@ -43,6 +50,11 @@ function scrollToDiffFile(filePath: string): void {
 // 已创建的更改说明列表。
 const changeItems = ref<ChangeItem[]>([]);
 const isPreviewingReport = ref(false);
+// 预览与编辑视图切换后回到页面顶部，避免停留在之前的滚动位置。
+watch(isPreviewingReport, async () => {
+	await nextTick();
+	window.scrollTo({ top: 0, behavior: 'instant' });
+});
 // 新增更改项表单的标题和描述草稿。
 const form = ref({ title: '', description: '' });
 // 当前进入编辑态的更改项 ID；为空时处于新增/浏览状态。
@@ -368,66 +380,46 @@ function previewHtml() {
 	isPreviewingReport.value = true;
 }
 
-function escapeHtml(value: string): string {
-	return value.replace(/[&<>"']/g, character => ({
-		'&': '&amp;',
-		'<': '&lt;',
-		'>': '&gt;',
-		'"': '&quot;',
-		"'": '&#39;',
-	})[character] ?? character);
-}
-
+/**
+ * @brief 导出当前更改项报告预览。
+ * @param darkMode 是否以深色主题导出。
+ */
 function exportReport(darkMode: boolean): void {
 	const reportContent = document.getElementById('report-content');
-	if (!vscodeApi || !reportContent) {
+	if (!reportContent) {
 		ElMessage.error(props.labels.reportExportUnavailable);
 		return;
 	}
 
-	let styles: string;
 	try {
-		styles = getExportStyles();
+		sendExport({
+			title: props.labels.reportTitle,
+			styles: getExportStyles(),
+			htmlContent: reportContent.outerHTML,
+			darkMode,
+		}, 'change-items-report');
 	} catch (error) {
-		console.error('Failed to collect styles for the exported report.', error);
+		console.error('Failed to export the change items report.', error);
 		ElMessage.error(`${props.labels.reportExportUnavailable} ${String(error)}`);
-		return;
 	}
-
-	const exportContent: ExportContent = {
-		title: props.labels.reportTitle,
-		styles: styles,
-		htmlContent: reportContent.outerHTML,
-		darkMode: darkMode
-	}
-	vscodeApi.postMessage({ type: 'exportReport', content: exportContent });
 }
 </script>
 
 <template>
 	<ReportPreview v-if="isPreviewingReport" :items="changeItems" :files="diffFunctionsFiles" :labels="props.labels"
-		:initial-dark-mode="initialDarkMode" :configs="props.configs"
-		:total-added="props.totalAdded" :total-deleted="props.totalDeleted"
+		:initial-dark-mode="initialDarkMode" :configs="props.configs" :report-meta="props.reportMeta"
 		@back="isPreviewingReport = false" @export="exportReport" />
 	<div v-else class="min-h-screen">
-		<header class="flex items-center justify-between px-4 py-3">
-			<div class="flex items-center gap-3">
-				<div class="review-app-icon flex items-center justify-center w-10 h-10 rounded-lg">
-					<el-icon class="text-xl">
-						<Document />
-					</el-icon>
-				</div>
-				<div class="flex flex-col">
-					<strong class="text-base font-semibold review-text-primary">{{ props.labels.appTitle }}</strong>
-						<div class="text-sm review-text-muted">{{ props.labels.subtitle }}</div>
-				</div>
-			</div>
-			<div class="flex items-center gap-3">
+		<MyHeader :title="props.labels.appTitle" :subtitle="props.labels.subtitle">
+			<template #icon>
+				<Document />
+			</template>
+			<template #buttons>
 				<el-button class="!rounded-md theme-clear-button"
 					@click="clearChangeItems">{{ props.labels.clearChanges }}</el-button>
 				<el-button class="!rounded-md" type="primary" :icon="Download" @click="previewHtml">{{ props.labels.previewHtml }}</el-button>
-			</div>
-		</header>
+			</template>
+		</MyHeader>
 
 		<main class="p-6 review-surface min-h-screen">
 			<div class="flex items-center justify-between">
@@ -435,8 +427,8 @@ function exportReport(darkMode: boolean): void {
 					<h1 class="text-3xl font-bold review-text-primary mb-2">{{ props.labels.pageTitle }}</h1>
 					<p class="review-text-muted">{{ props.labels.pageDescription }}</p>
 					<p class="text-sm review-text-muted">
-						{{ formatLabel(props.labels.lineCountContent, String(props.totalAdded),
-							String(props.totalDeleted)) }}
+						{{ formatLabel(props.labels.lineCountContent, String(totalChanged.addedLines),
+							String(totalChanged.deletedLines)) }}
 					</p>
 				</div>
 			</div>

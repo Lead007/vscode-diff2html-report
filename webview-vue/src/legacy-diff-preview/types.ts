@@ -1,4 +1,4 @@
-import { SharedLabels } from "../shared";
+import { ReportMeta, SharedLabels } from "../shared";
 
 interface LegacyDiffPreviewLabels extends SharedLabels {
 }
@@ -8,5 +8,6 @@ export interface LegacyDiffPreviewData {
 	totalAdded: number,
 	totalDeleted: number,
 	labels: LegacyDiffPreviewLabels;
-	showFooter : boolean
+	showFooter : boolean;
+	reportMeta: ReportMeta;
 }

@@ -61,7 +61,7 @@ const treeProps = {
     <el-tree :data="treeNodesForEntries" :props="treeProps" node-key="id" default-expand-all>
         <template #default="{ data }">
             <!-- 第二级：函数 -->
-            <el-tag v-if="data.isFunction" type="primary" effect="plain" :closable="props.canEdit" class="mx-1"
+            <el-tag v-if="data.isFunction" type="primary" effect="light" :closable="props.canEdit" class="mx-1"
                 :aria-label="data.label"
                 :title="data.label"
                 @close="emit('removeFunction', data.parent, data.id)">
@@ -79,7 +79,7 @@ const treeProps = {
             <!-- 第一级：文件路径 -->
             <div v-else class="flex flex-1 items-center justify-between min-w-0 pr-2">
                 <!-- 左边：文本 -->
-                <span class="truncate" :title="data.label">
+                <span class="truncate border-l-[3px] border-[var(--review-accent-foreground)] pl-2 font-semibold review-text-primary" :title="data.label">
                     {{ data.label }}
                 </span>
 

@@ -4,6 +4,40 @@ All notable changes to the "diff2html-report" extension will be documented in th
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.9.0] - 2026-11-30
+
+### Added
+
+- Added the configuration `diff2html-report.changeItemReportScope` (`all`, `selected`, or `none`, default `selected`) to control which files appear in the file list and which files the line count summarizes in change-item report previews and exports: all files, only files associated with at least one change item, or no file list and no line count.
+
+- Added two commands, **Generate Diff Report in Browser** and **Generate Change Item Report in Browser**, available from the report quick-pick menu and the Command Palette. They open the interactive report in the system browser instead of a VS Code webview, keeping the heavy rendering work out of VS Code on memory-constrained machines. The report is served locally from a loopback HTTP server with a randomized access token that expires after one hour; VS Code must stay running while the page is open. The existing webview mode remains the default for the original commands.
+
+- Added a report banner to the Diff report and the change-item report, shown in both the preview and the exported HTML. It replaces the plain title with the report title, repository name, generation date, diff range, view mode, statistics scope, and generating tool (extension display name and version), followed by metric cards for change items, files, added lines, and deleted lines. A scope note below the metrics explains which files the statistics cover and that binary and oversized files are not shown. The metrics respect `diff2html-report.changeItemReportScope`: with `none`, only the banner metadata and the scope note are displayed.
+
+### Changed
+
+- Extracted the page headers of the Diff preview, the change-item review page, and the change-item report preview into a shared `MyHeader` component and restyled them (sticky, bordered, and shadowed).
+
+- Refreshed the change-item entry tree styling: function tags now use the `light` effect, file path labels get an accent left border and semibold weight, and the app icon background uses the primary theme color.
+
+- Unified report export across hosts: exporting from a webview still saves through the extension dialog, while exporting from the browser page downloads the standalone HTML file directly. The export-unavailable message now refers to the report page rather than the webview, so it is accurate in both modes.
+
+- Updated the empty-state hint on the change-item page to "Please add change items before preview."
+
+- Documented the browser report option in the README, in both English and 简体中文.
+
+- Reorganized the report actions in the SCM title bar into two submenus, **Generate Diff Report** and **Generate Change Item Report**, each offering an **In VS Code** and an **In Browser** variant. This exposes the browser commands from the SCM title menu while keeping the title bar uncluttered; the four commands remain available in the Command Palette and the report quick-pick menu.
+
+- The report footer now shows the extension display name and version instead of fixed text.
+
+### Fixed
+
+- Fixed an issue in symbol analysis where renamed functions were not paired between the old and new revisions.
+
+- Switching between the change-item editor and the report preview now scrolls back to the top of the page.
+
+- Fixed the icon of the report quick-pick menu command (`diff2html-report.showMenu`). It previously used `$(collection)` n,which does not exist as a built-in codicon in VS Code versions before 1.105, so the SCM title-bar button rendered blank on older editors. It now uses `$(book)`, which has been available since early VS Code releases and is compatible with the declared minimum version (`^1.68.0`).
+
 ## [0.8.1] - 2026-11-23
 
 ### Changed
@@ -181,6 +215,7 @@ Fix the bug that on the Diff Review page, the old and new line numbers may be ar
 
 Initial release.
 
+[0.9.0]: https://github.com/Lead007/vscode-diff2html-report/releases/tag/0.9.0
 [0.8.1]: https://github.com/Lead007/vscode-diff2html-report/releases/tag/0.8.1
 [0.8.0]: https://github.com/Lead007/vscode-diff2html-report/releases/tag/0.8.0
 [0.7.3]: https://github.com/Lead007/vscode-diff2html-report/releases/tag/0.7.3

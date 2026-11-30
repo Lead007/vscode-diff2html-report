@@ -1,21 +1,25 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { Back, Download, View, Top } from '@element-plus/icons-vue';
+import { LineType } from 'diff2html/lib/types';
+import type { DiffBlock } from 'diff2html/lib/types';
 import type { ChangedFileFunctions } from '../../../src/documentSymbols';
 import DiffFile from './DiffFile.vue';
 import type { ChangeItem, DiffReviewConfigs, DiffReviewLabels } from './types';
-import { formatLabel } from '../shared';
+import { formatLabel, getViewTypeLabel, TotalLineCount } from '../shared';
+import type { ReportBannerData, ReportMeta } from '../shared';
 import DiffFileList from './DiffFileList.vue';
+import MyHeader from '../MyHeader.vue';
 import MyFooter from '../MyFooter.vue';
+import ReportBanner from '../ReportBanner.vue';
 
 const props = defineProps<{
 	items: ChangeItem[];
 	files: ChangedFileFunctions[];
 	labels: DiffReviewLabels;
-	totalAdded: number,
-	totalDeleted: number,
 	initialDarkMode: boolean;
     configs: DiffReviewConfigs;
+    reportMeta: ReportMeta;
 }>();
 
 const emit = defineEmits<{
@@ -49,6 +53,122 @@ const reportItems = computed(() => props.items.map(item => ({
 	}),
 })));
 
+
+const totalChanged = computed(() => {
+	const result = new TotalLineCount();
+	switch (props.configs.changeItemReportScope) {
+		case 'all':
+			props.files.forEach(item => result.push(item.diffInfo.addedLines, item.diffInfo.deletedLines));
+			break;
+		case 'selected': {
+			// 既没有函数也没有文件级变更明细的条目表示整文件关联。
+			const wholeFileSelectedPaths = new Set(props.items.flatMap(item =>
+				item.entries
+					.filter(entry => !entry.functions && !entry.fileLevelChanges)
+					.map(entry => entry.filePath),
+			));
+			const countedFunctionIds = new Set<string>();
+			const countedFileLevelChangeIds = new Set<string>();
+			const addBlockLines = (block: DiffBlock) => {
+				for (const line of block.lines) {
+					if (line.type === LineType.INSERT) {
+						result.push(1, 0);
+					} else if (line.type === LineType.DELETE) {
+						result.push(0, 1);
+					}
+				}
+			};
+
+			props.items.forEach(item => item.entries.forEach(entry => {
+				// 整文件关联覆盖该文件的全部变更，其明细不重复统计。
+				if (wholeFileSelectedPaths.has(entry.filePath)) {
+					return;
+				}
+				// Map 的 key 即变更单元 ID，可直接用于跨更改项去重。
+				entry.functions?.forEach((fn, functionId) => {
+					if (countedFunctionIds.has(functionId)) {
+						return;
+					}
+					countedFunctionIds.add(functionId);
+					fn.diffBlocks.forEach(addBlockLines);
+				});
+				entry.fileLevelChanges?.forEach((block, changeId) => {
+					if (countedFileLevelChangeIds.has(changeId)) {
+						return;
+					}
+					countedFileLevelChangeIds.add(changeId);
+					addBlockLines(block);
+				});
+			}));
+
+			wholeFileSelectedPaths.forEach(filePath => {
+				const file = props.files.find(candidate => candidate.path === filePath);
+				if (file) {
+					result.push(file.diffInfo.addedLines, file.diffInfo.deletedLines);
+				}
+			});
+			break;
+		}
+		case 'none':
+			break;
+	}
+	return result;
+});
+
+const reportDiffFiles = computed(() => {
+	switch (props.configs.changeItemReportScope) {
+		case 'all':
+			return props.files.map(file => file.diffInfo);
+		case 'selected': {
+			const selectedPaths = new Set(props.items.flatMap(item => item.entries.map(entry => entry.filePath)));
+			return props.files
+				.filter(file => selectedPaths.has(file.path))
+				.map(file => file.diffInfo);
+		}
+		case 'none':
+			return [];
+	}
+});
+
+const banner = computed<ReportBannerData>(() => {
+	const scope = props.configs.changeItemReportScope;
+	const metrics: ReportBannerData['metrics'] = [];
+	if (scope !== 'none') {
+		metrics.push(
+			{ label: props.labels.reportMetricChangeItems, value: props.items.length },
+			{ label: props.labels.reportMetricFiles, value: reportDiffFiles.value.length },
+			{ label: props.labels.reportMetricAdded, value: totalChanged.value.addedLines, tone: 'added' },
+			{ label: props.labels.reportMetricDeleted, value: totalChanged.value.deletedLines, tone: 'deleted' },
+		);
+	}
+
+	const scopeLabel = scope === 'all'
+		? props.labels.reportScopeAll
+		: scope === 'selected'
+			? props.labels.reportScopeSelected
+			: props.labels.reportScopeNone;
+	const note = scope === 'all'
+		? props.labels.reportNoteAll
+		: scope === 'selected'
+			? props.labels.reportNoteSelected
+			: props.labels.reportNoteNone;
+
+	return {
+		title: props.labels.reportTitle,
+		tool: props.reportMeta.tool,
+		meta: [
+			{ label: props.labels.reportRepoName, value: props.reportMeta.repositoryName, tone: 'code' },
+			{ label: props.labels.reportGeneratedAt, value: props.reportMeta.generatedAt, tone: 'neutral' },
+			{ label: props.labels.reportRange, value: `${props.reportMeta.rangeFrom} → ${props.reportMeta.rangeTo}`, tone: 'code' },
+			{ label: props.labels.reportViewMode, value: getViewTypeLabel(props.labels, props.configs.viewType), tone: 'neutral' },
+			{ label: props.labels.reportScope, value: scopeLabel, tone: 'neutral' },
+			{ label: props.labels.reportTool, value: props.reportMeta.tool, tone: 'code' },
+		],
+		metrics,
+		note,
+	};
+});
+
 function getChangeItemAnchorId(changeItemId: number): string {
 	return `change-item-${changeItemId}`;
 }
@@ -69,19 +189,11 @@ onBeforeUnmount(() => {
 
 <template>
 	<div class="min-h-screen review-surface review-text-primary" :class="{ 'report-theme': true, dark: darkMode }">
-		<header class="flex flex-wrap items-center justify-between px-4 py-3">
-			<div class="flex min-w-0 items-center gap-3">
-				<div class="review-app-icon flex h-10 w-10 shrink-0 items-center justify-center rounded-lg">
-					<el-icon class="text-xl">
-						<View />
-					</el-icon>
-				</div>
-				<div class="flex min-w-0 flex-col">
-					<strong class="text-base font-semibold">{{ props.labels.reportPreviewTitle }}</strong>
-					<div class="truncate text-sm review-text-muted">{{ props.labels.reportPreviewDescription }}</div>
-				</div>
-			</div>
-			<div class="flex flex-wrap items-center gap-3">
+		<MyHeader :title="props.labels.reportPreviewTitle" :subtitle="props.labels.reportPreviewDescription">
+			<template #icon>
+				<View />
+			</template>
+			<template #buttons>
 				<div class="flex items-center gap-2 text-xs">
 					<span class="review-text-muted">{{ darkMode ? props.labels.darkMode : props.labels.lightMode }}</span>
 					<el-switch v-model="darkMode" :aria-label="props.labels.themeMode" />
@@ -90,19 +202,13 @@ onBeforeUnmount(() => {
 					@click="emit('export', darkMode)">{{ props.labels.exportReport }}</el-button>
 				<el-button class="!rounded-md" type="info" :icon="Back"
 					@click="emit('back')">{{ props.labels.backToReview }}</el-button>
-			</div>
-		</header>
+			</template>
+		</MyHeader>
 
 		<main id="report-content"
 			class="report-theme mx-auto min-h-screen max-w-8xl p-4 review-surface review-text-primary md:p-8"
 			:class="{ dark: darkMode }">
-			<div class="mb-5">
-				<h1 class="mb-2 text-2xl font-bold">{{ props.labels.reportTitle }}</h1>
-				<p class="text-sm review-text-muted">
-					{{ formatLabel(props.labels.lineCountContent, String(props.totalAdded),
-						String(props.totalDeleted)) }}
-				</p>
-			</div>
+			<ReportBanner :data="banner" />
 
 			<el-card class="mb-6">
 				<template #header>
@@ -134,7 +240,8 @@ onBeforeUnmount(() => {
 				</div>
 			</el-card>
 
-			<DiffFileList :diff-files="props.files.map(f => f.diffInfo)" :labels="props.labels" />
+			<DiffFileList v-if="props.configs.changeItemReportScope !== 'none'"
+				:diff-files="reportDiffFiles" :labels="props.labels" />
 
 			<div class="mb-5">
 				<h1 class="mb-2 text-2xl font-bold">{{ props.labels.changeDescription }}</h1>
@@ -164,7 +271,7 @@ onBeforeUnmount(() => {
 				</template>
 			</el-card>
 
-			<MyFooter v-if="props.configs.showFooter" :labels="props.labels"/>
+			<MyFooter v-if="props.configs.showFooter" :labels="props.labels" :footer-text="props.reportMeta.tool"/>
 		</main>
 
 		<el-backtop :right="50" :bottom="100" class="review-backtop">

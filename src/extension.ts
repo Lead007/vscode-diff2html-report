@@ -12,11 +12,21 @@ import type { ChangedFileFunctions } from './documentSymbols';
 import { init, localize } from 'vscode-nls-i18n';
 import { getLineCount, runGitDiffCommand } from './scmHelper';
 import { randomBytes } from 'crypto';
+import * as path from 'path';
 import { appendLog, logger } from './logger';
+import { BrowserReportServer } from './browserReport';
 
 const WEBVIEW_PREFIX = 'diff2html-report.webview.';
+const BANNER_PREFIX = 'diff2html-report.webview.banner.';
 const DIFFVIEW_PREFIX = 'diff2html-report.webview.diffview.';
 const CHANGE_ITEM_PREFIX = 'diff2html-report.webview.changeitems.';
+
+/**
+ * @brief 统计 git diff 输出中涉及的文件数。
+ */
+function countDiffFiles(diffContent: string): number {
+	return diffContent.split('\n').filter(line => line.startsWith('diff --git ')).length;
+}
 
 async function getl18nWithPrefix(extensionUri: vscode.Uri, prefixes: string[]): Promise<Record<string, string>> {
 	const localizationUri = vscode.Uri.joinPath(extensionUri, 'package.nls.json');
@@ -50,8 +60,11 @@ export function activate(context: vscode.ExtensionContext) {
 	}
 
 	const git = gitExtension.exports.getAPI(1);
+	// 服务在首次生成浏览器报告时才启动，并由扩展订阅负责释放。
+	const browserReportServer = new BrowserReportServer(context.extensionUri);
 
 	context.subscriptions.push(logger);
+	context.subscriptions.push(browserReportServer);
 	context.subscriptions.push(
 		vscode.commands.registerCommand('diff2html-report.showMenu', async (uri?) => {
 			const items = [
@@ -62,10 +75,22 @@ export function activate(context: vscode.ExtensionContext) {
 					detail: localize('diff2html-report.showMenu.diff.detail'),
 				},
 				{
+					id: 'diffBrowser',
+					label: '$(globe) ' + localize('diff2html-report.command.generateDiffReport.inBrowser'),
+					description: localize('diff2html-report.showMenu.diff.description'),
+					detail: localize('diff2html-report.showMenu.browser.detail'),
+				},
+				{
 					id: 'changeItem',
 					label: '$(checklist) ' + localize('diff2html-report.command.generateChangeItemReport'),
 					description: localize('diff2html-report.showMenu.changeItems.description'),
 					detail: localize('diff2html-report.showMenu.changeItems.detail'),
+				},
+				{
+					id: 'changeItemBrowser',
+					label: '$(globe) ' + localize('diff2html-report.command.generateChangeItemReport.inBrowser'),
+					description: localize('diff2html-report.showMenu.changeItems.description'),
+					detail: localize('diff2html-report.showMenu.browser.detail'),
 				},
 			];
 
@@ -77,17 +102,45 @@ export function activate(context: vscode.ExtensionContext) {
 
 			if (!picked) { return; }
 
-			const command =
-				picked.id === 'diff'
-					? 'diff2html-report.generateDiffReport'
-					: 'diff2html-report.generateChangeItemReport';
+			const commands: Record<string, string> = {
+				diff: 'diff2html-report.generateDiffReport',
+				diffBrowser: 'diff2html-report.generateDiffReport.inBrowser',
+				changeItem: 'diff2html-report.generateChangeItemReport',
+				changeItemBrowser: 'diff2html-report.generateChangeItemReport.inBrowser',
+			};
 
-			await vscode.commands.executeCommand(command);
+			await vscode.commands.executeCommand(commands[picked.id]);
 		})
 	);
-	// 在 SCM 提供者上注册命令
+	/**
+	 * @brief 注册浏览器模式命令别名，保留原有命令的 Webview 默认行为。
+	 */
 	context.subscriptions.push(
-		vscode.commands.registerCommand('diff2html-report.generateDiffReport', async (uri?) => {
+		vscode.commands.registerCommand('diff2html-report.generateDiffReport.inBrowser', () =>
+			vscode.commands.executeCommand('diff2html-report.generateDiffReport', undefined, true)),
+		vscode.commands.registerCommand('diff2html-report.generateChangeItemReport.inBrowser', () =>
+			vscode.commands.executeCommand('diff2html-report.generateChangeItemReport', undefined, true)),
+	);
+	/**
+	 * @brief 注册 SCM 标题栏二级菜单使用的短标题命令，委托到对应的报告命令。
+	 * @details 这些命令仅在子菜单中出现，已在 package.json 的 commandPalette 中隐藏。
+	 */
+	context.subscriptions.push(
+		vscode.commands.registerCommand('diff2html-report.diffReport.inWebview', () =>
+			vscode.commands.executeCommand('diff2html-report.generateDiffReport', undefined, false)),
+		vscode.commands.registerCommand('diff2html-report.diffReport.inBrowser', () =>
+			vscode.commands.executeCommand('diff2html-report.generateDiffReport', undefined, true)),
+		vscode.commands.registerCommand('diff2html-report.changeItemReport.inWebview', () =>
+			vscode.commands.executeCommand('diff2html-report.generateChangeItemReport', undefined, false)),
+		vscode.commands.registerCommand('diff2html-report.changeItemReport.inBrowser', () =>
+			vscode.commands.executeCommand('diff2html-report.generateChangeItemReport', undefined, true)),
+	);
+	// 在 SCM 提供者上注册命令
+	/**
+	 * @brief 生成完整 Diff 报告；浏览器别名通过 openInBrowser 切换页面承载方式。
+	 */
+	context.subscriptions.push(
+		vscode.commands.registerCommand('diff2html-report.generateDiffReport', async (uri?, openInBrowser = false) => {
 			appendLog(`Command 'diff2html-report.generateDiffReport' executing...`);
 			const extensionConfig = vscode.workspace.getConfiguration('diff2html-report');
 			// 获取当前仓库
@@ -128,6 +181,7 @@ export function activate(context: vscode.ExtensionContext) {
 				progress.report({ message: localize('diff2html-report.progress.generatingReport') });
 				return {
 					html: diff2html.html(diffContent, configuration),
+					fileCount: countDiffFiles(diffContent),
 				};
 			});
 			if (!htmlContent) {
@@ -141,34 +195,63 @@ export function activate(context: vscode.ExtensionContext) {
 				htmlContent: htmlContent.html,
 				totalAdded,
 				totalDeleted,
-				labels: await getl18nWithPrefix(context.extensionUri, [WEBVIEW_PREFIX, DIFFVIEW_PREFIX]),
-				showFooter: extensionConfig.get<boolean>('showFooter')
+				labels: await getl18nWithPrefix(context.extensionUri, [WEBVIEW_PREFIX, BANNER_PREFIX, DIFFVIEW_PREFIX]),
+				showFooter: extensionConfig.get<boolean>('showFooter'),
+				reportMeta: {
+					repositoryName: path.basename(selectedRepoPath),
+					rangeFrom: selectedBase.label,
+					rangeTo: selectedCur.label,
+					generatedAt: new Date().toLocaleDateString(),
+					tool: `${localize('displayName')}  v${context.extension.packageJSON.version}`,
+					viewType: (extensionConfig.get<string>('defaultViewType') ?? 'side-by-side') as 'line-by-line' | 'side-by-side',
+					fileCount: htmlContent.fileCount,
+				},
 			};
-			showVuePage(context, 'legacy-diff-preview.html', localize('diff2html-report.webview.diffview.title'),
-				webViewContext, '__LEGACY_DIFF_PREVIEW_DATA__',
-				async (message: ExportData) => {
-					if (message.type !== 'exportReport') {
-						return;
-					}
-
-					try {
-						const exportPath = await exportHtml(context.extensionUri, 'diff-report', message.content);
-						if (exportPath) {
-							appendLog(`Diff report exported to '${exportPath}'.`);
+			if (openInBrowser) {
+				// 浏览器模式复用上方生成的数据，只改变页面的承载位置。
+				try {
+					await browserReportServer.openReport(
+						'legacy-diff-preview.html',
+						localize('diff2html-report.webview.diffview.title'),
+						webViewContext,
+						'__LEGACY_DIFF_PREVIEW_DATA__',
+					);
+				} catch (error) {
+					appendLog(`Failed to open diff report in browser: ${String(error)}`);
+					vscode.window.showErrorMessage(localize('diff2html-report.browserOpenError', String(error)));
+					return;
+				}
+			} else {
+				// 默认仍在 Webview 中打开，并保留 VS Code 原有的导出消息处理。
+				await showVuePage(context, 'legacy-diff-preview.html', localize('diff2html-report.webview.diffview.title'),
+					webViewContext, '__LEGACY_DIFF_PREVIEW_DATA__',
+					async (message: ExportData) => {
+						if (message.type !== 'exportReport') {
+							return;
 						}
-					} catch (error) {
-						appendLog(`Failed to export diff report: ${String(error)}`);
-						vscode.window.showErrorMessage(localize('diff2html-report.commandErrorText', String(error)));
-					}
-				});
+
+						try {
+							const exportPath = await exportHtml(context.extensionUri, 'diff-report', message.content);
+							if (exportPath) {
+								appendLog(`Diff report exported to '${exportPath}'.`);
+							}
+						} catch (error) {
+							appendLog(`Failed to export diff report: ${String(error)}`);
+							vscode.window.showErrorMessage(localize('diff2html-report.commandErrorText', String(error)));
+						}
+					});
+			}
 
 			appendLog(`Command 'diff2html-report.generateDiffReport' executed.`);
 
 		})
 	);
 
+	/**
+	 * @brief 生成更改项报告；浏览器别名仍复用同一份分析结果。
+	 */
 	context.subscriptions.push(
-		vscode.commands.registerCommand('diff2html-report.generateChangeItemReport', async (uri?) => {
+		vscode.commands.registerCommand('diff2html-report.generateChangeItemReport', async (uri?, openInBrowser = false) => {
 			appendLog(`Command 'diff2html-report.generateChangeItemReport' executing...`);
 			const extensionConfig = vscode.workspace.getConfiguration('diff2html-report');
 			// 获取当前仓库
@@ -198,8 +281,6 @@ export function activate(context: vscode.ExtensionContext) {
 					return;
 				}
 
-				const [totalAdded, totalDeleted] = await getLineCount(selectedRepoPath, selectedBase.label, selectedCur.label, enableOptionsStr);
-
 				progress.report({ message: localize('diff2html-report.progress.analyzingSymbols') });
 
 				const diffInfo = diff2html.parse(diffContent, { drawFileList: true, matching: 'lines', outputFormat: extensionConfig.get<string>('defaultViewType') as OutputFormatType });
@@ -222,36 +303,68 @@ export function activate(context: vscode.ExtensionContext) {
 					return;
 				}
 
-				const labels = await getl18nWithPrefix(context.extensionUri, [WEBVIEW_PREFIX, CHANGE_ITEM_PREFIX]);
+				const labels = await getl18nWithPrefix(context.extensionUri, [WEBVIEW_PREFIX, BANNER_PREFIX, CHANGE_ITEM_PREFIX]);
 
 				const configs = {
 					viewType: extensionConfig.get<string>('defaultViewType'),
+					changeItemReportScope: extensionConfig.get<'all' | 'selected' | 'none'>('changeItemReportScope'),
 					showFooter: extensionConfig.get<boolean>('showFooter')
 				};
-				return { diffInfo, changedFunctions, labels, configs, totalAdded, totalDeleted };
+				return {
+					diffInfo,
+					changedFunctions,
+					labels,
+					configs,
+					reportMeta: {
+						repositoryName: path.basename(selectedRepoPath),
+						rangeFrom: selectedBase.label,
+						rangeTo: selectedCur.label,
+						generatedAt: new Date().toLocaleDateString(),
+						tool: `${localize('displayName')}  v${context.extension.packageJSON.version}`,
+						viewType: (configs.viewType ?? 'side-by-side') as 'line-by-line' | 'side-by-side',
+						fileCount: diffInfo.length,
+					},
+				};
 			});
 
 			if (!webViewContext) {
 				return;
 			}
 
-			showVuePage(context, 'change-items-page.html', localize('diff2html-report.webview.changeitems.panelTitle'),
-				webViewContext, '__DIFF_REVIEW_DATA__',
-				async (message: ExportData) => {
-					if (message.type !== 'exportReport') {
-						return;
-					}
-
-					try {
-						const exportPath = await exportHtml(context.extensionUri, 'change-items-report', message.content);
-						if (exportPath) {
-							appendLog(`Change items report exported to '${exportPath}'.`);
+			if (openInBrowser) {
+				// 报告分析仍由扩展完成，仅将交互页面交给外部浏览器渲染。
+				try {
+					await browserReportServer.openReport(
+						'change-items-page.html',
+						localize('diff2html-report.webview.changeitems.panelTitle'),
+						webViewContext,
+						'__DIFF_REVIEW_DATA__',
+					);
+				} catch (error) {
+					appendLog(`Failed to open change items report in browser: ${String(error)}`);
+					vscode.window.showErrorMessage(localize('diff2html-report.browserOpenError', String(error)));
+					return;
+				}
+			} else {
+				// 未选择浏览器模式时维持原有 Webview 预览与导出流程。
+				await showVuePage(context, 'change-items-page.html', localize('diff2html-report.webview.changeitems.panelTitle'),
+					webViewContext, '__DIFF_REVIEW_DATA__',
+					async (message: ExportData) => {
+						if (message.type !== 'exportReport') {
+							return;
 						}
-					} catch (error) {
-						appendLog(`Failed to export change items report: ${String(error)}`);
-						vscode.window.showErrorMessage(localize('diff2html-report.commandErrorText', String(error)));
-					}
-				});
+
+						try {
+							const exportPath = await exportHtml(context.extensionUri, 'change-items-report', message.content);
+							if (exportPath) {
+								appendLog(`Change items report exported to '${exportPath}'.`);
+							}
+						} catch (error) {
+							appendLog(`Failed to export change items report: ${String(error)}`);
+							vscode.window.showErrorMessage(localize('diff2html-report.commandErrorText', String(error)));
+						}
+					});
+			}
 
 			appendLog(`Command 'diff2html-report.generateChangeItemReport' executed`);
 		})
@@ -336,7 +449,7 @@ async function showVuePage(
 	context: vscode.ExtensionContext,
 	pageFileName: string,
 	title: string,
-	webViewContext: any,
+	webViewContext: unknown,
 	webViewContextName: string,
 	onDidReceiveMessage?: (message: any) => void) {
 	const webviewRoot = vscode.Uri.joinPath(context.extensionUri, 'webview', 'vue-dist');

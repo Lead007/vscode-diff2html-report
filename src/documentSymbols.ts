@@ -534,6 +534,16 @@ function pickUnmatched(
 }
 
 /**
+ * @brief 去掉符号名中的参数列表，得到用于比较的基础函数名。
+ *
+ * 部分语言服务器（如 C++）会把参数列表放进 name，签名变化后同一函数的
+ * name 会随之改变，例如 FsmPara() 与 FsmPara(const char *)。
+ */
+function getBaseFunctionName(name: string): string {
+	return name.replace(/\s*\(.*\)\s*$/, '').trim();
+}
+
+/**
  * @brief 在单个差异块内配对尚未配对的新旧函数，处理整段重写或函数改名。
  * @param block 当前差异块。
  * @param oldIndex 旧版函数索引。
@@ -551,8 +561,6 @@ function pairBlockFunctions(
 	pair: (oldSymbol: SourceSymbol, newSymbol: SourceSymbol) => void
 ): void {
 	const changeGroups: Array<{ old: SourceSymbol[]; new: SourceSymbol[] }> = [];
-	const oldBlockHits = new Set<SourceSymbol>();
-	const newBlockHits = new Set<SourceSymbol>();
 	let oldHits: SourceSymbol[] = [];
 	let newHits: SourceSymbol[] = [];
 	const finishGroup = () => {
@@ -568,17 +576,11 @@ function pairBlockFunctions(
 			finishGroup();
 		} else if (line.type === LineType.DELETE) {
 			const symbol = oldIndex.at(line.oldNumber);
-			if (symbol) {
-				oldBlockHits.add(symbol);
-			}
 			if (symbol && !oldHits.includes(symbol)) {
 				oldHits.push(symbol);
 			}
 		} else if (line.type === LineType.INSERT) {
 			const symbol = newIndex.at(line.newNumber);
-			if (symbol) {
-				newBlockHits.add(symbol);
-			}
 			if (symbol && !newHits.includes(symbol)) {
 				newHits.push(symbol);
 			}
@@ -586,11 +588,11 @@ function pairBlockFunctions(
 	}
 	finishGroup();
 
-	const allowRename = oldBlockHits.size === 1 && newBlockHits.size === 1;
 	for (const group of changeGroups) {
 		const unmatchedOld = group.old.filter(symbol => !matchedOld.has(symbol));
 		const unmatchedNew = group.new.filter(symbol => !matchedNew.has(symbol));
 
+		// 先按完全相同的符号名配对，保持重载函数之间的精确对应。
 		for (const oldSymbol of unmatchedOld) {
 			const matchingIndex = unmatchedNew.findIndex(symbol => symbol.name === oldSymbol.name);
 			if (matchingIndex >= 0) {
@@ -598,11 +600,24 @@ function pairBlockFunctions(
 			}
 		}
 
-		// Different names are only treated as a rename when the whole block
-		// affects exactly one function on each side.
-		if (allowRename && group.old.length === 1 && group.new.length === 1 &&
-			unmatchedOld.length === 1 && unmatchedNew.length === 1) {
-			pair(unmatchedOld[0], unmatchedNew[0]);
+		const remainingOld = unmatchedOld.filter(symbol => !matchedOld.has(symbol));
+		const remainingNew = unmatchedNew.filter(symbol => !matchedNew.has(symbol));
+
+		// 同一连续变更段内仅剩一对时视为修改或改名。签名变化会让部分语言
+		// 得到不同的符号名，因此这里不能要求名称相等。
+		if (remainingOld.length === 1 && remainingNew.length === 1) {
+			pair(remainingOld[0], remainingNew[0]);
+			continue;
+		}
+
+		// 同一变更段内还包含其他函数时，只在基础名候选唯一时兜底配对，
+		// 避免把不同的重载函数错误合并。
+		if (remainingOld.length === 1 && remainingNew.length > 1) {
+			const baseName = getBaseFunctionName(remainingOld[0].name);
+			const candidates = remainingNew.filter(symbol => getBaseFunctionName(symbol.name) === baseName);
+			if (candidates.length === 1) {
+				pair(remainingOld[0], candidates[0]);
+			}
 		}
 	}
 }

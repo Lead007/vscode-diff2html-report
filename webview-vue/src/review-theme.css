@@ -84,7 +84,7 @@ button { font-family: inherit; }
 .review-surface-accent { background-color: var(--review-accent-surface); }
 .review-border { border-color: var(--review-border); }
 .review-app-icon {
-	background-color: var(--review-accent-foreground);
+	background-color: var(--el-color-primary);
 	color: var(--review-button-foreground);
 }
 .review-function-header { background-color: var(--review-subtle-surface); }
