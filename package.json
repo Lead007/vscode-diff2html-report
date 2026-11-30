@@ -190,7 +190,7 @@
       {
         "command": "diff2html-report.showMenu",
         "title": "%diff2html-report.command.showMenu%",
-        "icon": "$(collection)",
+        "icon": "$(book)",
         "enablement": "scmProvider == git"
       },
       {

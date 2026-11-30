@@ -36,6 +36,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 - Switching between the change-item editor and the report preview now scrolls back to the top of the page.
 
+- Fixed the icon of the report quick-pick menu command (`diff2html-report.showMenu`). It previously used `$(collection)` n,which does not exist as a built-in codicon in VS Code versions before 1.105, so the SCM title-bar button rendered blank on older editors. It now uses `$(book)`, which has been available since early VS Code releases and is compatible with the declared minimum version (`^1.68.0`).
+
 ## [0.8.1] - 2026-11-23
 
 ### Changed
