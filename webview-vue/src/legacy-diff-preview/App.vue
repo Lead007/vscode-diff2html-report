@@ -17,6 +17,7 @@ const darkMode = ref(initialDarkMode);
 const banner = computed<ReportBannerData>(() => {
 	return {
 		title: props.labels.header,
+		tool: props.reportMeta.tool,
 		meta: [
 			{ label: props.labels.reportRepoName, value: props.reportMeta.repositoryName, tone: 'code' },
 			{ label: props.labels.reportGeneratedAt, value: props.reportMeta.generatedAt, tone: 'neutral' },

@@ -155,6 +155,7 @@ const banner = computed<ReportBannerData>(() => {
 
 	return {
 		title: props.labels.reportTitle,
+		tool: props.reportMeta.tool,
 		meta: [
 			{ label: props.labels.reportRepoName, value: props.reportMeta.repositoryName, tone: 'code' },
 			{ label: props.labels.reportGeneratedAt, value: props.reportMeta.generatedAt, tone: 'neutral' },

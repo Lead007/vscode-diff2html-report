@@ -27,7 +27,7 @@ const metricXs = computed(() => (metricCount.value === 1 ? 24 : 12));
 		<h1 class="mt-3 grid grid-cols-[1fr_auto_1fr] items-center text-2xl font-bold">
 			<span
 				class="review-surface-accent review-text-accent flex h-7 w-7 justify-self-start items-center justify-center rounded-md border border-current font-mono text-xs"
-				aria-hidden="true">D2H</span>
+				aria-hidden="true" :title="props.data.tool">D2H</span>
 			<span class="text-center">{{ props.data.title }}</span>
 			<span aria-hidden="true"></span>
 		</h1>

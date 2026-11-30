@@ -67,6 +67,7 @@ export interface ReportBannerMetric {
 
 export interface ReportBannerData {
     title: string;
+    tool: string;
     meta: ReportBannerMetaItem[];
     metrics: ReportBannerMetric[];
     note?: string;
