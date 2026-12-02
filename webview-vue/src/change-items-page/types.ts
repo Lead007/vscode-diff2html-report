@@ -87,6 +87,7 @@ export interface DiffReviewLabels extends SharedLabels {
 	pageDescription: string;
 	filesChanged: string;
 	fileSymbols: string;
+	selectFileToView: string;
 	selectSymbolsHint: string;
 	updateSelectionHint: string;
 	selectedCount: string;

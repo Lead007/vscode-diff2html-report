@@ -5,6 +5,7 @@ import '@vscode/codicons/dist/codicon.css';
 import type { DiffBlock } from 'diff2html/lib/types';
 import type { ChangedFileFunctions, ChangedFunction } from '../../../src/documentSymbols';
 import { alignDiffLines } from '../../../src/diffUtils';
+import type { DiffBlockParsed } from '../../../src/diffUtils';
 import DiffLineByLine from './DiffLineByLine.vue';
 import { getChangedFunctionId, getFileBlockLine, getFileLevelChangeId, getRangeStartLine } from './types';
 import type { ChangeEntry, DiffReviewLabels } from './types';
@@ -26,6 +27,27 @@ const emit = defineEmits<{
 const tag = computed(() => getFileIcon(props.item.diffInfo));
 const functions = computed(() => props.item.functions ?? []);
 const nonFunctionDiffBlocks = computed(() => props.item.nonFunctionDiffBlocks ?? []);
+
+const alignedDiffBlockCache = new WeakMap<DiffBlock, DiffBlockParsed[]>();
+const alignedDiffLinesCache = new WeakMap<DiffBlock[], DiffBlockParsed[]>();
+
+function getAlignedDiffBlock(block: DiffBlock): DiffBlockParsed[] {
+    let alignedBlock = alignedDiffBlockCache.get(block);
+    if (!alignedBlock) {
+        alignedBlock = alignDiffLines([block]);
+        alignedDiffBlockCache.set(block, alignedBlock);
+    }
+    return alignedBlock;
+}
+
+function getAlignedDiffLines(blocks: DiffBlock[]): DiffBlockParsed[] {
+    const cachedLines = alignedDiffLinesCache.get(blocks);
+    if (cachedLines) return cachedLines;
+
+    const result = blocks.flatMap(getAlignedDiffBlock);
+    alignedDiffLinesCache.set(blocks, result);
+    return result;
+}
 
 type DisplayItem =
     | { type: 'function'; key: string; line: number; fn: ChangedFunction; functionIndex: number }
@@ -187,8 +209,8 @@ function toggleFileLevelChangeSelection(blockId: string, selected: boolean): voi
                         <span class="review-file-status__icon" aria-hidden="true">!</span>
                         <span>{{ props.item.error }}</span>
                     </div>
-                    <DiffLineByLine v-if="props.viewType === 'line-by-line'" :item="alignDiffLines(props.item.diffInfo.blocks)" />
-                    <DiffSideBySide v-else :item="alignDiffLines(props.item.diffInfo.blocks)" />
+                    <DiffLineByLine v-if="props.viewType === 'line-by-line'" :item="getAlignedDiffLines(props.item.diffInfo.blocks)" />
+                    <DiffSideBySide v-else :item="getAlignedDiffLines(props.item.diffInfo.blocks)" />
                 </div>
                 <!--有差异且解析出函数，则渲染函数列表-->
                 <div v-else>
@@ -210,8 +232,8 @@ function toggleFileLevelChangeSelection(blockId: string, selected: boolean): voi
                                     :aria-label="formatLabel(props.labels.selectFileLevelChange, String(displayItem.line))"
                                     @change="toggleFileLevelChangeSelection(displayItem.blockId, $event === true)" />
                             </div>
-                            <DiffLineByLine v-if="props.viewType === 'line-by-line'" :item="alignDiffLines([displayItem.block])" />
-                            <DiffSideBySide v-else :item="alignDiffLines([displayItem.block])" />
+                            <DiffLineByLine v-if="props.viewType === 'line-by-line'" :item="getAlignedDiffBlock(displayItem.block)" />
+                            <DiffSideBySide v-else :item="getAlignedDiffBlock(displayItem.block)" />
                         </template>
                         <template v-else>
                             <div
@@ -239,8 +261,8 @@ function toggleFileLevelChangeSelection(blockId: string, selected: boolean): voi
                                     :aria-label="formatLabel(props.labels.selectSymbol, displayItem.fn.name)"
                                     @change="toggleFunctionSelection(displayItem.fn, displayItem.functionIndex, $event === true)" />
                             </div>
-                            <DiffLineByLine v-if="props.viewType === 'line-by-line'" :item="alignDiffLines(displayItem.fn.diffBlocks ?? [])" />
-                            <DiffSideBySide v-else :item="alignDiffLines(displayItem.fn.diffBlocks ?? [])" />
+                            <DiffLineByLine v-if="props.viewType === 'line-by-line'" :item="getAlignedDiffLines(displayItem.fn.diffBlocks ?? [])" />
+                            <DiffSideBySide v-else :item="getAlignedDiffLines(displayItem.fn.diffBlocks ?? [])" />
                         </template>
                     </template>
                 </div>

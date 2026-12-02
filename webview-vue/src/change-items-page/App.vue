@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import { Check, Delete, Document, Download, Edit, Top } from '@element-plus/icons-vue';
+import { Check, Delete, Document, DocumentAdd, Download, Edit, Top } from '@element-plus/icons-vue';
 import DiffFile from './DiffFile.vue';
 import EntryTree from './EntryTree.vue';
 import ReportPreview from './ReportPreview.vue';
@@ -35,6 +35,12 @@ const diffFunctionsFiles = computed(() => diffFunctions.value.map((file) => ({
 // 当前所有文件中的变更函数总数。
 const diffFunctionsCount = computed(() => diffFunctionsFiles.value.reduce((sum, file) => sum + (file.functions?.length || 1), 0));
 
+// 仅在用户从文件导航中选择后才挂载差异详情，避免初始化整个变更集的 DOM。
+const selectedDiffFilePath = ref<string | null>(null);
+const selectedDiffFile = computed(() =>
+	diffFunctionsFiles.value.find(file => file.path === selectedDiffFilePath.value),
+);
+
 // 当前所有文件中的新增删除行总数
 const totalChanged = computed(() => {
 	const result = new TotalLineCount();
@@ -43,8 +49,25 @@ const totalChanged = computed(() => {
 });
 
 // 滚动跳转
-function scrollToDiffFile(filePath: string): void {
-    document.getElementById(getDiffFileId(filePath))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+async function scrollToDiffFile(filePath: string): Promise<void> {
+	selectedDiffFilePath.value = filePath;
+	await nextTick();
+	document.getElementById(getDiffFileId(filePath))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function updateSelectedFunctionIds(ids: string[], selected: boolean): void {
+	const filePath = selectedDiffFilePath.value;
+	if (filePath) changeSelectedFunctionIds(filePath, ids, selected);
+}
+
+function updateSelectedFileLevelChangeIds(ids: string[], selected: boolean): void {
+	const filePath = selectedDiffFilePath.value;
+	if (filePath) changeSelectedFileLevelChangeIds(filePath, ids, selected);
+}
+
+function updateSelectedPath(selected: boolean): void {
+	const filePath = selectedDiffFilePath.value;
+	if (filePath) changeSelectedPath(filePath, selected);
 }
 
 // 已创建的更改说明列表。
@@ -91,6 +114,10 @@ const selectedEntries = ref<ChangeEntry[]>([]);
 const activeChangeItem = computed(() => changeItems.value.find(item => item.id === editingChangeItemId.value));
 // 左侧勾选实际修改的数据：编辑态写入条目，新增态写入表单草稿。
 const activeEntries = computed(() => activeChangeItem.value?.entries ?? selectedEntries.value);
+const selectedDiffEntry = computed(() => {
+	const filePath = selectedDiffFile.value?.path;
+	return filePath ? activeEntries.value.find(entry => entry.filePath === filePath) : undefined;
+});
 // 当前待选/正在编辑的关联项数量。
 const selectedCount = computed(() => activeEntries.value.reduce((sum, entry) => {
 	// 没有函数和文件级变更明细时表示整文件关联，计为一项。
@@ -449,15 +476,17 @@ function exportReport(darkMode: boolean): void {
 							</div>
 						</template>
 
-						<template v-for="file in diffFunctionsFiles" :key="file.path">
-							<div :id="getDiffFileId(file.path)">
-								<DiffFile :item="file" :entry="activeEntries.find(entry => entry.filePath === file.path)"
+						<div v-if="selectedDiffFile" :id="getDiffFileId(selectedDiffFile.path)">
+							<DiffFile :item="selectedDiffFile" :entry="selectedDiffEntry"
 									:labels="props.labels" view-type="line-by-line"
-									@update:selected-function-ids="(ids, selected) => changeSelectedFunctionIds(file.path, ids, selected)"
-									@update:selected-file-level-change-ids="(ids, selected) => changeSelectedFileLevelChangeIds(file.path, ids, selected)"
-									@update:selected-path="(selected) => changeSelectedPath(file.path, selected)" />
-							</div>
-						</template>
+									@update:selected-function-ids="updateSelectedFunctionIds"
+									@update:selected-file-level-change-ids="updateSelectedFileLevelChangeIds"
+									@update:selected-path="updateSelectedPath" />
+						</div>
+						<div v-else class="flex min-h-48 flex-col items-center justify-center gap-2 rounded-lg border border-dashed review-border p-8 text-center review-text-muted">
+							<DocumentAdd class="h-8 w-8 shrink-0 review-text-accent" aria-hidden="true" />
+							<span class="text-base">{{ props.labels.selectFileToView }}</span>
+						</div>
 					</el-card>
 				</el-splitter-panel>
 				<el-splitter-panel :collapsible="true" class="diff-column ml-4">
