@@ -62,13 +62,12 @@
 /* 桌面端左右栏独立滚动；滚动边界可继续传递给全局页面。 */
 .diff-columns { height: 100vh; min-height: 260px; }
 .diff-column { height: 100%; min-height: 0; overflow-y: auto; overscroll-behavior-y: auto; padding-top: 16px; }
+.diff-column--left { align-self: flex-start; height: auto; min-width: 0; overflow-x: auto; }
 
-/* Element Plus 卡片基础边框与差异面板内边距。 */
+/* Element Plus 卡片基础边框与右侧差异面板样式。 */
 .el-card { --el-card-border-color: var(--review-border); border-radius: 10px; }
-.diff-panel>.el-card__header { padding: 14px 17px; }
-.diff-panel>.el-card__body { padding: 13px; }
 
 /* Diff2Html 行号回归表格布局，确保与代码行同步滚动。 */
-.diff-panel .d2h-file-diff { overflow: visible; }
-.diff-panel .d2h-code-linenumber { display: table-cell; position: static; min-width: 7.5em; }
-.diff-panel .d2h-code-line { width: auto; padding: 0 8px; }
+#diff-panel .d2h-file-diff { overflow: visible; }
+#diff-panel .d2h-code-linenumber { display: table-cell; position: static; min-width: 7.5em; }
+#diff-panel .d2h-code-line { width: auto; padding: 0 8px; }

@@ -52,7 +52,7 @@ const totalChanged = computed(() => {
 async function scrollToDiffFile(filePath: string): Promise<void> {
 	selectedDiffFilePath.value = filePath;
 	await nextTick();
-	document.getElementById(getDiffFileId(filePath))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+	document.getElementById('diff-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function updateSelectedFunctionIds(ids: string[], selected: boolean): void {
@@ -511,31 +511,31 @@ function exportReport(darkMode: boolean): void {
 				:selection-counts="changeItemSelectionCounts" @scroll-to-diff-file="scrollToDiffFile" />
 
 			<el-splitter gutter="20" class="diff-columns">
-				<el-splitter-panel :collapsible="true" size="66%" class="diff-column mr-4">
-					<el-card class="diff-panel" shadow="never">
-						<template #header>
-							<div class="min-h-[34px] flex items-center justify-between">
-								<div>
-									<strong>{{ props.labels.fileSymbols }} <el-tag round>{{ diffFunctionsCount }}</el-tag></strong>
-									<div class="text-xs">{{ editingChangeItemId === null ? props.labels.selectSymbolsHint :
-										props.labels.updateSelectionHint }}</div>
-								</div>
-								<span class="text-xs">{{ formatLabel(props.labels.selectedCount, String(selectedCount)) }}</span>
+				<el-splitter-panel :collapsible="true" size="66%" class="diff-column diff-column--left mr-4">
+					<section id="diff-panel">
+						<div class="min-h-[34px] flex items-center justify-between px-[17px] py-[5px]">
+							<div>
+								<strong class="text-xl">{{ props.labels.fileSymbols }} <el-tag round>{{ diffFunctionsCount }}</el-tag></strong>
+								<div class="text-xs mt-1">{{ editingChangeItemId === null ? props.labels.selectSymbolsHint :
+									props.labels.updateSelectionHint }}</div>
 							</div>
-						</template>
+							<span class="text-xs">{{ formatLabel(props.labels.selectedCount, String(selectedCount)) }}</span>
+						</div>
 
-						<div v-if="selectedDiffFile" :id="getDiffFileId(selectedDiffFile.path)">
-							<DiffFile :item="selectedDiffFile" :entry="selectedDiffEntry"
-									:labels="props.labels" view-type="line-by-line"
-									@update:selected-function-ids="updateSelectedFunctionIds"
-									@update:selected-file-level-change-ids="updateSelectedFileLevelChangeIds"
-									@update:selected-path="updateSelectedPath" />
+						<div class="p-[13px]">
+							<div v-if="selectedDiffFile" :id="getDiffFileId(selectedDiffFile.path)">
+								<DiffFile :item="selectedDiffFile" :entry="selectedDiffEntry"
+										:labels="props.labels" view-type="line-by-line"
+										@update:selected-function-ids="updateSelectedFunctionIds"
+										@update:selected-file-level-change-ids="updateSelectedFileLevelChangeIds"
+										@update:selected-path="updateSelectedPath" />
+							</div>
+							<div v-else class="flex min-h-48 flex-col items-center justify-center gap-2 rounded-lg border border-dashed review-border p-8 text-center review-text-muted">
+								<DocumentAdd class="h-8 w-8 shrink-0 review-text-accent" aria-hidden="true" />
+								<span class="text-base">{{ props.labels.selectFileToView }}</span>
+							</div>
 						</div>
-						<div v-else class="flex min-h-48 flex-col items-center justify-center gap-2 rounded-lg border border-dashed review-border p-8 text-center review-text-muted">
-							<DocumentAdd class="h-8 w-8 shrink-0 review-text-accent" aria-hidden="true" />
-							<span class="text-base">{{ props.labels.selectFileToView }}</span>
-						</div>
-					</el-card>
+					</section>
 				</el-splitter-panel>
 				<el-splitter-panel :collapsible="true" class="diff-column ml-4">
 					<el-card
