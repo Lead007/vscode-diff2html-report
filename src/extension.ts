@@ -3,7 +3,7 @@
 // The module 'vscode' contains the VS Code extensibility API
 // Import the module and reference it with the alias vscode in your code below
 import * as vscode from 'vscode';
-import { getGitRefs, getRecentCommit, getSelection, selectCommit, selectDiffOptions, selectRepo } from './selection';
+import { CommitSelection, getGitRefs, getRecentCommit, getSelection, selectCommit, selectDiffOptions, selectRepo } from './selection';
 import * as diff2html from 'diff2html';
 import type { OutputFormatType } from 'diff2html/lib/types';
 import { ExportContent, ExportData, exportHtml } from './htmlTemplate';
@@ -158,6 +158,8 @@ export function activate(context: vscode.ExtensionContext) {
 			const selectedBase = selected.base;
 			const selectedCur = selected.current;
 			const enableOptionsStr = selected.options;
+			const baseRevision = selectedBase.revision ?? selectedBase.label;
+			const currentRevision = selectedCur.revision ?? selectedCur.label;
 
 			const htmlContent = await vscode.window.withProgress({
 				location: vscode.ProgressLocation.Notification,
@@ -165,7 +167,7 @@ export function activate(context: vscode.ExtensionContext) {
 			}, async (progress) => {
 				progress.report({ message: localize('diff2html-report.progress.executingDiff') });
 
-				const diffContent = await runGitDiffCommand(selectedRepoPath, [selectedBase.label, selectedCur.label, ...enableOptionsStr]);
+				const diffContent = await runGitDiffCommand(selectedRepoPath, [baseRevision, currentRevision, ...enableOptionsStr]);
 				if (!diffContent) {
 					return;
 				}
@@ -188,7 +190,7 @@ export function activate(context: vscode.ExtensionContext) {
 				return;
 			}
 
-			const [totalAdded, totalDeleted] = await getLineCount(selectedRepoPath, selectedBase.label, selectedCur.label, enableOptionsStr);
+			const [totalAdded, totalDeleted] = await getLineCount(selectedRepoPath, baseRevision, currentRevision, enableOptionsStr);
 
 			// 生成最终的webview html内容
 			const webViewContext = {
@@ -269,6 +271,8 @@ export function activate(context: vscode.ExtensionContext) {
 			const selectedBase = selected.base;
 			const selectedCur = selected.current;
 			const enableOptionsStr = selected.options;
+			const baseRevision = selectedBase.revision ?? selectedBase.label;
+			const currentRevision = selectedCur.revision ?? selectedCur.label;
 
 			const webViewContext = await vscode.window.withProgress({
 				location: vscode.ProgressLocation.Notification,
@@ -276,7 +280,7 @@ export function activate(context: vscode.ExtensionContext) {
 			}, async (progress) => {
 				progress.report({ message: localize('diff2html-report.progress.executingDiff') });
 
-				const diffContent = await runGitDiffCommand(selectedRepoPath, [selectedBase.label, selectedCur.label, ...enableOptionsStr]);
+				const diffContent = await runGitDiffCommand(selectedRepoPath, [baseRevision, currentRevision, ...enableOptionsStr]);
 				if (!diffContent) {
 					return;
 				}
@@ -289,8 +293,8 @@ export function activate(context: vscode.ExtensionContext) {
 					changedFunctions = await findChangedFunctions(
 						selectedRepoPath,
 						diffInfo,
-						selectedBase.label,
-						selectedCur.label,
+						baseRevision,
+						currentRevision,
 						(current, total, filePath) => {
 							progress.report({
 								message: localize('diff2html-report.progress.analyzingSymbolsProgress', filePath, String(current), String(total)),
@@ -371,7 +375,7 @@ export function activate(context: vscode.ExtensionContext) {
 	);
 }
 
-async function selectTwoCommits(repoPath: string): Promise<{ base: vscode.QuickPickItem, current: vscode.QuickPickItem, options: string[] } | undefined> {
+async function selectTwoCommits(repoPath: string): Promise<{ base: CommitSelection, current: CommitSelection, options: string[] } | undefined> {
 	const extensionConfig = vscode.workspace.getConfiguration('diff2html-report');
 	// 显示进度窗口并获取引用
 	const commits = await vscode.window.withProgress({
@@ -385,7 +389,8 @@ async function selectTwoCommits(repoPath: string): Promise<{ base: vscode.QuickP
 		const head = {
 			label: "HEAD",
 			description: localize('diff2html-report.commitOption.description.head'),
-			detail: localize('diff2html-report.commitOption.detail.head')
+			detail: localize('diff2html-report.commitOption.detail.head'),
+			revision: 'HEAD^{commit}'
 		};
 
 		const input = {
@@ -401,7 +406,8 @@ async function selectTwoCommits(repoPath: string): Promise<{ base: vscode.QuickP
 		const recentCommitItems = recentCommits.map((commit, index) => ({
 			label: `HEAD~${index + 1}`,
 			description: commit.refs ? `${commit.hash} (${commit.refs})` : commit.hash,
-			detail: commit.message
+			detail: commit.message,
+			revision: `HEAD~${index + 1}^{commit}`
 		}));
 
 		// 获取分支和标签
