@@ -133,6 +133,7 @@ export interface DiffReviewLabels extends SharedLabels {
 	fileWithoutChanges: string;
 	fileSymbolError: string;
 	fileLevelChanges: string;
+	changeItemSelectionCount: string;
 }
 
 export interface DiffReviewConfigs {

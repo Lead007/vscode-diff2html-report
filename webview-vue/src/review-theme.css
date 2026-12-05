@@ -78,6 +78,7 @@ button { font-family: inherit; }
 .review-text-added { color: var(--review-success-foreground); }
 .review-text-deleted,
 .review-text-danger { color: var(--review-danger-foreground); }
+.review-text-warning { color: var(--vscode-editorWarning-foreground, #9a6700); }
 .review-surface { background-color: var(--review-surface); }
 .review-surface-subtle { background-color: var(--review-subtle-surface); }
 .review-surface-raised { background-color: var(--review-raised-surface); }

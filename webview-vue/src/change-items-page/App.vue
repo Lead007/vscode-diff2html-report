@@ -127,6 +127,53 @@ const selectedCount = computed(() => activeEntries.value.reduce((sum, entry) => 
 	return sum + (entry.functions?.size ?? 0) + (entry.fileLevelChanges?.size ?? 0);
 }, 0));
 
+// 汇总所有已创建更改项中每个文件被关联的唯一变更单元数。
+const changeItemSelectionCounts = computed(() => {
+	const unitsByFile = new Map<string, Set<string>>();
+	const selectedUnitsByFile = new Map<string, Set<string>>();
+	const wholeFileSelections = new Set<string>();
+
+	for (const file of diffFunctionsFiles.value) {
+		const unitIds = new Set<string>();
+		file.functions.forEach((fn, index) => {
+			unitIds.add(getChangedFunctionId(file.path, fn, index));
+		});
+		file.nonFunctionDiffBlocks.forEach((block, index) => {
+			unitIds.add(getFileLevelChangeId(file.path, block, index));
+		});
+		unitsByFile.set(file.path, unitIds);
+	}
+
+	for (const item of changeItems.value) {
+		for (const entry of item.entries) {
+			if (!entry.functions && !entry.fileLevelChanges) {
+				wholeFileSelections.add(entry.filePath);
+				continue;
+			}
+
+			let selectedUnits = selectedUnitsByFile.get(entry.filePath);
+			if (!selectedUnits) {
+				selectedUnits = new Set<string>();
+				selectedUnitsByFile.set(entry.filePath, selectedUnits);
+			}
+			entry.functions?.forEach((_fn, id) => selectedUnits.add(id));
+			entry.fileLevelChanges?.forEach((_block, id) => selectedUnits.add(id));
+		}
+	}
+
+	const counts = new Map<string, { selected: number; total: number }>();
+	for (const [filePath, unitIds] of unitsByFile) {
+		const total = unitIds.size || 1;
+		const selected = unitIds.size === 0
+			? (wholeFileSelections.has(filePath) ? 1 : 0)
+			: wholeFileSelections.has(filePath)
+				? unitIds.size
+				: [...(selectedUnitsByFile.get(filePath) ?? [])].filter(id => unitIds.has(id)).length;
+		counts.set(filePath, { selected, total });
+	}
+	return counts;
+});
+
 // 深拷贝关联项数组及其中的函数 Map，避免草稿和已保存数据共享容器。
 function cloneEntries(entries: ChangeEntry[]): ChangeEntry[] {
 	return entries.map(entry => ({
@@ -460,7 +507,8 @@ function exportReport(darkMode: boolean): void {
 				</div>
 			</div>
 
-			<DiffFileList :diff-files="diffFiles" :labels="props.labels" @scroll-to-diff-file="scrollToDiffFile" />
+			<DiffFileList :diff-files="diffFiles" :labels="props.labels"
+				:selection-counts="changeItemSelectionCounts" @scroll-to-diff-file="scrollToDiffFile" />
 
 			<el-splitter gutter="20" class="diff-columns">
 				<el-splitter-panel :collapsible="true" size="66%" class="diff-column mr-4">
