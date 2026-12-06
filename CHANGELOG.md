@@ -4,6 +4,12 @@ All notable changes to the "diff2html-report" extension will be documented in th
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.9.1] - 2026-12-06
+
+### Fixed
+
+- Fixed `git diff` failing with `fatal: '<name>' is both a revision and a file` when the selected branch or tag had the same name as a file or directory in the working tree (for example, a branch named `main` alongside a `main` folder). The commit picker still shows the short ref name, but each branch, remote branch, and tag now carries its full ref name (`refs/heads/main`, `refs/remotes/origin/main`, `refs/tags/v1.0.0`), and the extension passes that full ref to `git diff`, the line-count pass, and symbol analysis, which is unambiguous. Entries that have no full ref — `HEAD`, `HEAD~n`, `--staged`, and revisions typed manually — keep using their displayed value, so their behavior is unchanged. Added a unit test asserting that the short label is preserved while the full ref is stored separately.
+
 ## [0.9.0] - 2026-11-30
 
 ### Added
@@ -215,6 +221,7 @@ Fix the bug that on the Diff Review page, the old and new line numbers may be ar
 
 Initial release.
 
+[0.9.1]: https://github.com/Lead007/vscode-diff2html-report/releases/tag/0.9.1
 [0.9.0]: https://github.com/Lead007/vscode-diff2html-report/releases/tag/0.9.0
 [0.8.1]: https://github.com/Lead007/vscode-diff2html-report/releases/tag/0.8.1
 [0.8.0]: https://github.com/Lead007/vscode-diff2html-report/releases/tag/0.8.0

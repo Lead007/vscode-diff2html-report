@@ -7,8 +7,14 @@ import path from 'path';
 export interface RefInfo {
     commit: string;
     name: string;
+    fullName: string;
     type: number;
     subject?: string;
+}
+
+export interface CommitSelection extends vscode.QuickPickItem {
+    revision?: string;
+    isCustom?: boolean;
 }
 
 /**
@@ -49,6 +55,7 @@ export async function getGitRefs(path: string): Promise<RefInfo[]> {
 
             return [{
                 name,
+                fullName,
                 type,
                 commit: peeledObjectName || objectName,
                 subject: peeledSubject || subject
@@ -87,14 +94,15 @@ export async function getRecentCommit(path: string, count: number) {
  * @param description 描述
  * @returns 生成的vscode下拉选择项
  */
-export function getSelection(ref: RefInfo, description: string): vscode.QuickPickItem {
+export function getSelection(ref: RefInfo, description: string): CommitSelection {
     const detail = ref.commit
         ? `${ref.subject || ''}${ref.subject ? ' ' : ''}(${ref.commit.slice(0, 8)})`
         : '';
     return {
         label: ref.name,
         description,
-        detail
+        detail,
+        revision: ref.fullName
     };
 };
 
@@ -104,7 +112,7 @@ export function getSelection(ref: RefInfo, description: string): vscode.QuickPic
  * @param placeHolder 提示信息
  * @returns 用户选择的提交
  */
-export async function selectCommit(commits: vscode.QuickPickItem[], placeHolder: string): Promise<vscode.QuickPickItem | undefined> {
+export async function selectCommit(commits: CommitSelection[], placeHolder: string): Promise<CommitSelection | undefined> {
     let selected = await vscode.window.showQuickPick(commits, {
         placeHolder: placeHolder,
         ignoreFocusOut: true,
@@ -114,7 +122,7 @@ export async function selectCommit(commits: vscode.QuickPickItem[], placeHolder:
         return;
     }
 
-    if ((selected as any).isCustom) {
+    if (selected.isCustom) {
         const userInput = await vscode.window.showInputBox({
             placeHolder: localize('diff2html-report.commitOption.label.inputPrompt'),
             prompt: localize('diff2html-report.commitOption.label.inputPrompt')
