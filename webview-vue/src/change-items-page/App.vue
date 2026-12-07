@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { Check, Delete, Document, DocumentAdd, Download, Edit, Top } from '@element-plus/icons-vue';
 import DiffFile from './DiffFile.vue';
@@ -73,10 +73,15 @@ function updateSelectedPath(selected: boolean): void {
 // 已创建的更改说明列表。
 const changeItems = ref<ChangeItem[]>([]);
 const isPreviewingReport = ref(false);
-// 预览与编辑视图切换后回到页面顶部，避免停留在之前的滚动位置。
-watch(isPreviewingReport, async () => {
+// 编辑态锁死页面级滚动（左右栏各自独立滚动），预览/导出报告时恢复 body 滚动。
+watch(isPreviewingReport, async (previewing) => {
+	document.body.classList.toggle('edit-shell-active', !previewing);
 	await nextTick();
 	window.scrollTo({ top: 0, behavior: 'instant' });
+}, { immediate: true });
+
+onBeforeUnmount(() => {
+	document.body.classList.remove('edit-shell-active');
 });
 // 新增更改项表单的标题和描述草稿。
 const form = ref({ title: '', description: '' });
@@ -483,7 +488,7 @@ function exportReport(darkMode: boolean): void {
 	<ReportPreview v-if="isPreviewingReport" :items="changeItems" :files="diffFunctionsFiles" :labels="props.labels"
 		:initial-dark-mode="initialDarkMode" :configs="props.configs" :report-meta="props.reportMeta"
 		@back="isPreviewingReport = false" @export="exportReport" />
-	<div v-else class="min-h-screen">
+	<div v-else class="h-screen flex flex-col overflow-hidden">
 		<MyHeader :title="props.labels.appTitle" :subtitle="props.labels.subtitle">
 			<template #icon>
 				<Document />
@@ -495,56 +500,61 @@ function exportReport(darkMode: boolean): void {
 			</template>
 		</MyHeader>
 
-		<main class="p-6 review-surface min-h-screen">
-			<div class="flex items-center justify-between">
-				<div>
-					<h1 class="text-3xl font-bold review-text-primary mb-2">{{ props.labels.pageTitle }}</h1>
-					<p class="review-text-muted">{{ props.labels.pageDescription }}</p>
-					<p class="text-sm review-text-muted">
-						{{ formatLabel(props.labels.lineCountContent, String(totalChanged.addedLines),
-							String(totalChanged.deletedLines)) }}
-					</p>
-				</div>
-			</div>
-
-			<DiffFileList :diff-files="diffFiles" :labels="props.labels"
-				:selection-counts="changeItemSelectionCounts" @scroll-to-diff-file="scrollToDiffFile" />
-
-			<el-splitter gutter="20" class="diff-columns">
-				<el-splitter-panel :collapsible="true" size="66%" class="diff-column diff-column--left mr-4">
-					<section id="diff-panel">
-						<div class="min-h-[34px] flex items-center justify-between px-[17px] py-[5px]">
-							<div>
-								<strong class="text-xl">{{ props.labels.fileSymbols }} <el-tag round>{{ diffFunctionsCount }}</el-tag></strong>
-								<div class="text-xs mt-1">{{ editingChangeItemId === null ? props.labels.selectSymbolsHint :
-									props.labels.updateSelectionHint }}</div>
-							</div>
-							<span class="text-xs">{{ formatLabel(props.labels.selectedCount, String(selectedCount)) }}</span>
+		<main class="review-surface flex-1 min-h-0 flex flex-col overflow-hidden p-4">
+			<el-splitter gutter="20" class="flex-1 min-h-0">
+				<el-splitter-panel :collapsible="true" size="66%" min="15%" class="relative h-full min-h-0 min-w-0 !overflow-hidden">
+					<div id="left-scroll" class="h-full overflow-auto overscroll-contain">
+						<div class="mb-6">
+							<h1 class="text-3xl font-bold review-text-primary mb-2">{{ props.labels.pageTitle }}</h1>
+							<p class="review-text-muted">{{ props.labels.pageDescription }}</p>
+							<p class="text-sm review-text-muted">
+								{{ formatLabel(props.labels.lineCountContent, String(totalChanged.addedLines),
+									String(totalChanged.deletedLines)) }}
+							</p>
 						</div>
 
-						<div class="p-[13px]">
-							<div v-if="selectedDiffFile" :id="getDiffFileId(selectedDiffFile.path)">
-								<DiffFile :item="selectedDiffFile" :entry="selectedDiffEntry"
-										:labels="props.labels" view-type="line-by-line"
-										@update:selected-function-ids="updateSelectedFunctionIds"
-										@update:selected-file-level-change-ids="updateSelectedFileLevelChangeIds"
-										@update:selected-path="updateSelectedPath" />
+						<DiffFileList :diff-files="diffFiles" :labels="props.labels"
+							:selection-counts="changeItemSelectionCounts" @scroll-to-diff-file="scrollToDiffFile" />
+
+						<section id="diff-panel">
+							<div class="min-h-[34px] flex items-center justify-between px-[17px] py-[5px]">
+								<div>
+									<strong class="text-xl">{{ props.labels.fileSymbols }} <el-tag round>{{ diffFunctionsCount }}</el-tag></strong>
+									<div class="text-xs mt-1">{{ editingChangeItemId === null ? props.labels.selectSymbolsHint :
+										props.labels.updateSelectionHint }}</div>
+								</div>
+								<span class="text-sm">{{ formatLabel(props.labels.selectedCount, String(selectedCount)) }}</span>
 							</div>
-							<div v-else class="flex min-h-48 flex-col items-center justify-center gap-2 rounded-lg border border-dashed review-border p-8 text-center review-text-muted">
-								<DocumentAdd class="h-8 w-8 shrink-0 review-text-accent" aria-hidden="true" />
-								<span class="text-base">{{ props.labels.selectFileToView }}</span>
+
+							<div class="p-[13px]">
+								<div v-if="selectedDiffFile" :id="getDiffFileId(selectedDiffFile.path)">
+									<DiffFile :item="selectedDiffFile" :entry="selectedDiffEntry"
+											:labels="props.labels" view-type="line-by-line"
+											@update:selected-function-ids="updateSelectedFunctionIds"
+											@update:selected-file-level-change-ids="updateSelectedFileLevelChangeIds"
+											@update:selected-path="updateSelectedPath" />
+								</div>
+								<div v-else class="flex min-h-48 flex-col items-center justify-center gap-2 rounded-lg border border-dashed review-border p-8 text-center review-text-muted">
+									<DocumentAdd class="h-8 w-8 shrink-0 review-text-accent" aria-hidden="true" />
+									<span class="text-base">{{ props.labels.selectFileToView }}</span>
+								</div>
 							</div>
-						</div>
-					</section>
+						</section>
+
+					</div>
+
+					<el-backtop target="#left-scroll" :right="32" :bottom="32" class="review-backtop review-backtop--left" :visibility-height="200" :title="props.labels.backToTopFiles">
+						<span class="codicon codicon-list-flat text-2xl" aria-hidden="true" />
+					</el-backtop>
 				</el-splitter-panel>
-				<el-splitter-panel :collapsible="true" class="diff-column ml-4">
+				<el-splitter-panel id="right-scroll" :collapsible="true" min="15%" class="h-full min-h-0 overflow-auto overscroll-contain p-4">
 					<el-card
-						class="[&>.el-card__header]:px-[17px] [&>.el-card__header]:py-[14px] [&>.el-card__body]:p-4"
+						class="[&>.el-card__header]:px-[17px] [&>.el-card__header]:py-[14px] [&>.el-card__body]:p-4 mt-2"
 						shadow="never">
 						<template #header>
-							<div class="min-h-[34px] flex items-center justify-between">
+							<div class="min-h-[34px] flex items-center">
 								<div>
-									<strong>{{ props.labels.changeItems }}</strong>
+									<strong class="text-base">{{ props.labels.changeItems }}</strong>
 									<div class="mt-1 text-xs review-text-muted">{{ props.labels.changeItemsDescription }}</div>
 								</div>
 							</div>
@@ -554,9 +564,8 @@ function exportReport(darkMode: boolean): void {
 							<!--新增更改项-->
 							<el-collapse-item name="add">
 								<template #title>
-									<div class="min-h-[34px] flex w-full items-center justify-between">
+									<div class="min-h-[34px] flex w-full items-center">
 										<strong>{{ props.labels.addChangeItem }}</strong>
-										<el-tag round>{{ changeItems.length }}</el-tag>
 									</div>
 								</template>
 								<el-form label-position="top"
@@ -589,7 +598,7 @@ function exportReport(darkMode: boolean): void {
 						</el-collapse>
 						<div class="mb-[9px] mt-4 flex items-center justify-between gap-3">
 								<strong>{{ props.labels.addedChangeItems }}</strong>
-								<span class="text-xs review-text-muted">{{ formatLabel(props.labels.changeItemCount, String(changeItems.length)) }}</span>
+								<el-tag round>{{ changeItems.length }}</el-tag>
 						</div>
 						<el-empty v-if="changeItems.length === 0"
 								class="!py-2 [&_.el-empty__description_p]:text-[11px]" :description="props.labels.emptyChangeItems"
@@ -640,13 +649,13 @@ function exportReport(darkMode: boolean): void {
 						</el-collapse>
 					</el-card>
 				</el-splitter-panel>
-			</el-splitter>
 
-			<el-backtop :right="50" :bottom="100" class="review-backtop">
-				<el-icon class="text-2xl">
-					<Top />
-				</el-icon>
-			</el-backtop>
+				<el-backtop target="#right-scroll" :right="32" :bottom="32" class="review-backtop review-backtop--right" :visibility-height="200" :title="props.labels.backToTopChangeItems">
+					<el-icon class="text-2xl">
+						<Top />
+					</el-icon>
+				</el-backtop>
+			</el-splitter>
 		</main>
 	</div>
 </template>

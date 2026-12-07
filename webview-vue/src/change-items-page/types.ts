@@ -92,6 +92,8 @@ export interface DiffReviewLabels extends SharedLabels {
 	updateSelectionHint: string;
 	selectedCount: string;
 	changeItemCount: string;
+	backToTopFiles: string;
+	backToTopChangeItems: string;
 	changeItems: string;
 	changeItemsDescription: string;
 	addChangeItem: string;

@@ -98,6 +98,8 @@
     "diff2html-report.webview.changeitems.updateSelectionHint": "勾选内容会更新当前编辑的更改项",
     "diff2html-report.webview.changeitems.selectedCount": "已选择 {0} 项",
     "diff2html-report.webview.changeitems.changeItemCount": "{0} 项",
+    "diff2html-report.webview.changeitems.backToTopFiles": "回到文件列表",
+    "diff2html-report.webview.changeitems.backToTopChangeItems": "回到更改项顶部",
     "diff2html-report.webview.changeitems.changeItems": "更改项列表",
     "diff2html-report.webview.changeitems.changeItemsDescription": "说明这次改动的目的或影响",
     "diff2html-report.webview.changeitems.addChangeItem": "添加更改项",

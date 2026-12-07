@@ -98,6 +98,8 @@
     "diff2html-report.webview.changeitems.updateSelectionHint": "Selections update the change item being edited.",
     "diff2html-report.webview.changeitems.selectedCount": "{0} selected",
     "diff2html-report.webview.changeitems.changeItemCount": "{0} items",
+    "diff2html-report.webview.changeitems.backToTopFiles": "Back to the file list",
+    "diff2html-report.webview.changeitems.backToTopChangeItems": "Back to top of the change items",
     "diff2html-report.webview.changeitems.changeItems": "Change items",
     "diff2html-report.webview.changeitems.changeItemsDescription": "Describe the purpose or impact of the change.",
     "diff2html-report.webview.changeitems.addChangeItem": "Add change item",
