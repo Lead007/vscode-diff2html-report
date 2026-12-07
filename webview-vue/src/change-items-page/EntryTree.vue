@@ -10,10 +10,15 @@ const props = defineProps<{
     labels: DiffReviewLabels;
 }>();
 const emit = defineEmits<{
+    'selectFile': [filePath: string];
     'removeEntry': [filePath: string];
     'removeFunction': [filePath: string, functionId: string];
     'removeFileLevelChange': [filePath: string, changeId: string];
 }>();
+
+function selectFile(filePath: string): void {
+    emit('selectFile', filePath);
+}
 
 interface EntryTreeNode {
     id: string;
@@ -79,9 +84,18 @@ const treeProps = {
             <!-- 第一级：文件路径 -->
             <div v-else class="flex flex-1 items-center justify-between min-w-0 pr-2">
                 <!-- 左边：文本 -->
-                <span class="truncate border-l-[3px] border-[var(--review-accent-foreground)] pl-2 font-semibold review-text-primary" :title="data.label">
-                    {{ data.label }}
-                </span>
+                <el-dropdown trigger="contextmenu" @command="selectFile" @contextmenu.prevent>
+                    <span class="truncate border-l-[3px] border-[var(--review-accent-foreground)] pl-2 font-semibold review-text-primary" :title="data.label">
+                        {{ data.label }}
+                    </span>
+                    <template #dropdown>
+                        <el-dropdown-menu>
+                            <el-dropdown-item :command="data.id">
+                                {{ props.labels.showFileDiff }}
+                            </el-dropdown-item>
+                        </el-dropdown-menu>
+                    </template>
+                </el-dropdown>
 
                 <!-- 右边：关闭按钮（text 类型） -->
                 <el-button v-if="props.canEdit" type="text" size="small" :icon="Close" class="ml-auto flex-shrink-0"

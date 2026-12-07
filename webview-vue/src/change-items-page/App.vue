@@ -514,7 +514,8 @@ function exportReport(darkMode: boolean): void {
 						</div>
 
 						<DiffFileList :diff-files="diffFiles" :labels="props.labels"
-							:selection-counts="changeItemSelectionCounts" @scroll-to-diff-file="scrollToDiffFile" />
+							:selection-counts="changeItemSelectionCounts" :show-file-diff-title="true"
+							@scroll-to-diff-file="scrollToDiffFile" />
 
 						<section id="diff-panel">
 							<div class="min-h-[34px] flex items-center justify-between px-[17px] py-[5px]">
@@ -586,6 +587,7 @@ function exportReport(darkMode: boolean): void {
 										</div>
 										<EntryTree v-if="selectedEntries.length !== 0" :entries="selectedEntries"
 											:labels="props.labels" :can-edit="true"
+											@select-file="scrollToDiffFile"
 											@remove-entry="(filePath) => changeSelectedPath(filePath, false)"
 											@remove-function="(filePath, functionId) => changeSelectedFunctionIds(filePath, [functionId], false)"
 											@remove-file-level-change="(filePath, changeId) => changeSelectedFileLevelChangeIds(filePath, [changeId], false)" />
@@ -633,6 +635,7 @@ function exportReport(darkMode: boolean): void {
 										</div>
 										<EntryTree v-else :entries="item.entries" :can-edit="true"
 											:labels="props.labels"
+											@select-file="scrollToDiffFile"
 											@remove-entry="(filePath) => changeSelectedPath(filePath, false)"
 											@remove-function="(filePath, functionId) => changeSelectedFunctionIds(filePath, [functionId], false)"
 											@remove-file-level-change="(filePath, changeId) => changeSelectedFileLevelChangeIds(filePath, [changeId], false)" />
@@ -643,7 +646,7 @@ function exportReport(darkMode: boolean): void {
 										class="my-2 mt-[5px] text-[11px] review-text-muted [overflow-wrap:anywhere] whitespace-pre-wrap">
 										{{ item.description }}</p>
 									<EntryTree v-if="item.entries.length !== 0" :entries="item.entries" :labels="props.labels"
-										:can-edit="false" />
+										:can-edit="false" @select-file="scrollToDiffFile" />
 								</template>
 							</el-collapse-item>
 						</el-collapse>

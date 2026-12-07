@@ -128,6 +128,7 @@ export interface DiffReviewLabels extends SharedLabels {
 	renamed: string;
 	selectAllSymbolsInFile: string;
 	selectFile: string;
+	showFileDiff: string;
 	selectSymbol: string;
 	selectFileLevelChange: string;
 	fileTooBig: string;

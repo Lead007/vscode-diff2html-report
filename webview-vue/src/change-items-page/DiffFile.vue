@@ -176,9 +176,9 @@ function toggleFileLevelChangeSelection(blockId: string, selected: boolean): voi
                 <span class="ml-auto shrink-0 review-text-added font-medium">+{{ props.item.diffInfo.addedLines }}</span>
                 <span class="ml-3 shrink-0 review-text-deleted font-medium">-{{ props.item.diffInfo.deletedLines }}</span>
                 <el-checkbox v-if="!props.displayOnly && (functions.length > 0 || nonFunctionDiffBlocks.length > 0)" class="ml-3 shrink-0" :model-value="allItemsSelected"
-                    :indeterminate="someItemsSelected && !allItemsSelected"
+                    :indeterminate="someItemsSelected && !allItemsSelected" :title="formatLabel(props.labels.selectAllSymbolsInFile, props.item.path)"
                     :aria-label="formatLabel(props.labels.selectAllSymbolsInFile, props.item.path)" @change="toggleFileSelection($event === true)" />
-               <el-checkbox v-else-if="!props.displayOnly" class="ml-3 shrink-0" :model-value="props.entry?.filePath == props.item.path"
+                <el-checkbox v-else-if="!props.displayOnly" class="ml-3 shrink-0" :model-value="props.entry?.filePath == props.item.path"
                     :title="formatLabel(props.labels.selectFile, props.item.path)"
                     :aria-label="formatLabel(props.labels.selectFile, props.item.path)" @change="toggleFileSelection($event === true)" />
             </div>

@@ -9,7 +9,8 @@ import { filenameDiff } from 'diff2html/lib/render-utils.js';
 const props = defineProps<{
     diffFiles: DiffFile[],
     labels: DiffReviewLabels,
-    selectionCounts?: Map<string, { selected: number; total: number }>
+    selectionCounts?: Map<string, { selected: number; total: number }>,
+    showFileDiffTitle?: boolean,
 }>();
 
 const emit = defineEmits<{
@@ -49,11 +50,13 @@ function getSelectionCountClass(file: DiffFile): string {
                     <span class="d2h-file-name-wrapper">
                         <FileIcon :file :labels="props.labels" />
                         <a :href="`#${getDiffFileId(file.newName || file.oldName)}`"
+                            :title="props.showFileDiffTitle ? props.labels.showFileDiff : undefined"
                             class="d2h-file-name cursor-pointer hover:underline"
                             @click.prevent="emit('scrollToDiffFile', file.newName || file.oldName)">
                             {{ filenameDiff(file) }}
                         </a>
-                        <span class="ml-auto grid shrink-0 grid-cols-[4rem_2rem] items-center gap-2">
+                        <span class="ml-auto grid shrink-0 items-center gap-2"
+                            :class="props.selectionCounts ? 'grid-cols-[4rem_2rem]' : 'grid-cols-[4rem]'">
                             <span class="d2h-file-stats !ml-0 w-full justify-end">
                                 <span class="d2h-lines-added">+{{ file.addedLines }}</span>
                                 <span class="d2h-lines-deleted">-{{ file.deletedLines }}</span>

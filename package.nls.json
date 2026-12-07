@@ -95,6 +95,7 @@
     "diff2html-report.webview.changeitems.fileSymbols": "Files and symbols",
     "diff2html-report.webview.changeitems.selectFileToView": "Select a file from the navigation above to view its changes.",
     "diff2html-report.webview.changeitems.selectSymbolsHint": "Switch files using the navigation above, then select changes to link to an item on the right.",
+    "diff2html-report.webview.changeitems.showFileDiff": "Show file diff",
     "diff2html-report.webview.changeitems.updateSelectionHint": "Selections update the change item being edited.",
     "diff2html-report.webview.changeitems.selectedCount": "{0} selected",
     "diff2html-report.webview.changeitems.changeItemCount": "{0} items",
