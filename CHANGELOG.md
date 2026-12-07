@@ -4,7 +4,15 @@ All notable changes to the "diff2html-report" extension will be documented in th
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
-## [0.9.1] - 2026-12-06
+## [0.9.1] - 2026-12-07
+
+### Changed
+
+- Reworked the Change Item page into a fixed, full-height layout with two independently scrolling columns: the page title, file list, and selected file's diff on the left, and the change item editor on the right. The page itself no longer scrolls, and each column has its own back-to-top button.
+
+- The page now renders the diff of only the selected file instead of mounting every file up front, which keeps large changesets responsive. Files in the change-item tree now also have a context menu that switches the diff panel to that file, and file entries in the file list show a tooltip for the same action.
+
+- The file list shows how many change items each file is already associated with, the total change-item count moved to the "Added change items" header, and the file diff panel was restyled without the surrounding card.
 
 ### Fixed
 
