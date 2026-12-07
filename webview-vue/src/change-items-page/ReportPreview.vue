@@ -247,7 +247,7 @@ onBeforeUnmount(() => {
 				<h1 class="mb-2 text-2xl font-bold">{{ props.labels.changeDescription }}</h1>
 			</div>
 			<el-card v-for="(item, itemIndex) in reportItems" :key="item.id"
-				:id="getChangeItemAnchorId(item.id)" class="mb-4 scroll-mt-4" shadow="never">
+				:id="getChangeItemAnchorId(item.id)" class="report-preview-change-item mb-4 scroll-mt-4" shadow="never">
 				<template #header>
 					<div class="flex min-h-[34px] items-center justify-between gap-3">
 						<span

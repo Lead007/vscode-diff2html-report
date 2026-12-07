@@ -14,6 +14,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 - The file list shows how many change items each file is already associated with, the total change-item count moved to the "Added change items" header, and the file diff panel was restyled without the surrounding card.
 
+- Improved initial render performance on both preview pages (the change-item report preview and the legacy diff preview) by applying `content-visibility: auto` with a placeholder size to each change-item card and diff file block, so off-screen content is skipped until scrolled into view.
+
 ### Fixed
 
 - Fixed `git diff` failing with `fatal: '<name>' is both a revision and a file` when the selected branch or tag had the same name as a file or directory in the working tree (for example, a branch named `main` alongside a `main` folder). The commit picker still shows the short ref name, but each branch, remote branch, and tag now carries its full ref name (`refs/heads/main`, `refs/remotes/origin/main`, `refs/tags/v1.0.0`), and the extension passes that full ref to `git diff`, the line-count pass, and symbol analysis, which is unambiguous. Entries that have no full ref — `HEAD`, `HEAD~n`, `--staged`, and revisions typed manually — keep using their displayed value, so their behavior is unchanged. Added a unit test asserting that the short label is preserved while the full ref is stored separately.

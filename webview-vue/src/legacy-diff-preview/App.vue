@@ -91,7 +91,7 @@ function exportHtml(): void {
 		<main id="diff-content" class="report-theme mx-auto min-h-screen max-w-8xl p-4 review-surface review-text-primary md:p-8">
 			<ReportBanner :data="banner" />
 
-			<div v-html="props.htmlContent"></div>
+			<div class="legacy-diff-content" v-html="props.htmlContent"></div>
 
 			<MyFooter v-if="props.showFooter" :labels="props.labels" :footer-text="props.reportMeta.tool"/>
 		</main>
