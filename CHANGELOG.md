@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Changed
+
+- Clicking a file in the Change Item page file list no longer forces the diff panel to scroll into view when the file list is short. The page scrolls to the diff panel only when the file list occupies more than half of the viewport height, or when the file is selected from a change item tree with **Show file diff**.
+
 ### Fixed
 
 - Fixed files deleted in the selected revision not opening from the file list on the Change Item page. The file list, anchors, and per-file selection counts now all use the old path for deleted files; previously they used `/dev/null`, so the diff panel showed the empty state, selection counts were missing, and multiple deleted files produced duplicate list keys.

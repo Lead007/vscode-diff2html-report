@@ -50,7 +50,7 @@ function getSelectionCountClass(file: DiffFile): string {
                 <li v-for="file in props.diffFiles" :key="getDiffFileDisplayPath(file)" class="d2h-file-list-line">
                     <span class="d2h-file-name-wrapper">
                         <FileIcon :file :labels="props.labels" />
-                        <a v-if="props.linkable" :href="`#${getDiffFileId(getDiffFileDisplayPath(file))}`"
+                        <a v-if="props.linkable"
                             :title="props.showFileDiffTitle ? props.labels.showFileDiff : undefined"
                             class="d2h-file-name cursor-pointer hover:underline"
                             @click.prevent="emit('scrollToDiffFile', getDiffFileDisplayPath(file))">
