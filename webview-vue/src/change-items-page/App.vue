@@ -515,7 +515,7 @@ function exportReport(darkMode: boolean): void {
 
 						<DiffFileList :diff-files="diffFiles" :labels="props.labels"
 							:selection-counts="changeItemSelectionCounts" :show-file-diff-title="true"
-							@scroll-to-diff-file="scrollToDiffFile" />
+							@scroll-to-diff-file="scrollToDiffFile" linkable/>
 
 						<section id="diff-panel">
 							<div class="min-h-[34px] flex items-center justify-between px-[17px] py-[5px]">

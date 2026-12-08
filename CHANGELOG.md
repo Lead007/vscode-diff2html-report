@@ -10,6 +10,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 - Fixed files deleted in the selected revision not opening from the file list on the Change Item page. The file list, anchors, and per-file selection counts now all use the old path for deleted files; previously they used `/dev/null`, so the diff panel showed the empty state, selection counts were missing, and multiple deleted files produced duplicate list keys.
 
+- Fixed the file list in the change-item report preview and the exported HTML report not being clickable. In the change-item report, the file list is now rendered as plain text instead of a link.
+
 ## [0.9.1] - 2026-12-07
 
 ### Changed

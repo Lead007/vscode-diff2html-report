@@ -11,6 +11,7 @@ const props = defineProps<{
     labels: DiffReviewLabels,
     selectionCounts?: Map<string, { selected: number; total: number }>,
     showFileDiffTitle?: boolean,
+    linkable?: boolean
 }>();
 
 const emit = defineEmits<{
@@ -49,19 +50,20 @@ function getSelectionCountClass(file: DiffFile): string {
                 <li v-for="file in props.diffFiles" :key="getDiffFileDisplayPath(file)" class="d2h-file-list-line">
                     <span class="d2h-file-name-wrapper">
                         <FileIcon :file :labels="props.labels" />
-                        <a :href="`#${getDiffFileId(getDiffFileDisplayPath(file))}`"
+                        <a v-if="props.linkable" :href="`#${getDiffFileId(getDiffFileDisplayPath(file))}`"
                             :title="props.showFileDiffTitle ? props.labels.showFileDiff : undefined"
                             class="d2h-file-name cursor-pointer hover:underline"
                             @click.prevent="emit('scrollToDiffFile', getDiffFileDisplayPath(file))">
                             {{ filenameDiff(file) }}
                         </a>
+                        <span v-else class="d2h-file-name">{{ filenameDiff(file) }}</span>
                         <span class="ml-auto grid shrink-0 items-center gap-2"
                             :class="props.selectionCounts ? 'grid-cols-[4rem_2rem]' : 'grid-cols-[4rem]'">
                             <span class="d2h-file-stats !ml-0 w-full justify-end">
                                 <span class="d2h-lines-added">+{{ file.addedLines }}</span>
                                 <span class="d2h-lines-deleted">-{{ file.deletedLines }}</span>
                             </span>
-                            <span v-if="getSelectionCount(file)" class="w-8 text-xs text-center"
+                            <span v-if="props.linkable && getSelectionCount(file)" class="w-8 text-xs text-center"
                                 :class="getSelectionCountClass(file)"
                                 :title="getSelectionCountLabel(file)"
                                 :aria-label="getSelectionCountLabel(file)">
