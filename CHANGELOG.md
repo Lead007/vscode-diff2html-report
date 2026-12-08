@@ -12,6 +12,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 - Fixed the file list in the change-item report preview and the exported HTML report not being clickable. In the change-item report, the file list is now rendered as plain text instead of a link.
 
+- Fixed printing and PDF export of the report: off-screen file blocks and change-item cards are now fully rendered when printing, and the diff containers no longer clip their content, so pages are not left blank or mispaginated by the estimated placeholder heights.
+
 ## [0.9.1] - 2026-12-07
 
 ### Changed
