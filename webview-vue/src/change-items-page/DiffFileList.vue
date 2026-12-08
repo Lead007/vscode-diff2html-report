@@ -8,12 +8,30 @@ import { filenameDiff } from 'diff2html/lib/render-utils.js';
 
 const props = defineProps<{
     diffFiles: DiffFile[],
-    labels: DiffReviewLabels
+    labels: DiffReviewLabels,
+    selectionCounts?: Map<string, { selected: number; total: number }>,
+    showFileDiffTitle?: boolean,
 }>();
 
 const emit = defineEmits<{
     'scrollToDiffFile': [filePath: string]
 }>();
+
+function getSelectionCount(file: DiffFile): string | undefined {
+    const count = props.selectionCounts?.get(file.newName || file.oldName);
+    return count
+        ? `${count.selected}/${count.total}`
+        : undefined;
+}
+function getSelectionCountLabel(file: DiffFile): string {
+    return formatLabel(props.labels.changeItemSelectionCount, String(getSelectionCount(file)));
+}
+function getSelectionCountClass(file: DiffFile): string {
+    const count = props.selectionCounts?.get(file.newName || file.oldName);
+    if (!count || count.selected === 0) return 'review-text-danger';
+    if (count.selected === count.total) return 'review-text-added';
+    return 'review-text-warning';
+}
 </script>
 
 
@@ -32,13 +50,23 @@ const emit = defineEmits<{
                     <span class="d2h-file-name-wrapper">
                         <FileIcon :file :labels="props.labels" />
                         <a :href="`#${getDiffFileId(file.newName || file.oldName)}`"
+                            :title="props.showFileDiffTitle ? props.labels.showFileDiff : undefined"
                             class="d2h-file-name cursor-pointer hover:underline"
                             @click.prevent="emit('scrollToDiffFile', file.newName || file.oldName)">
                             {{ filenameDiff(file) }}
                         </a>
-                        <span class="d2h-file-stats">
-                            <span class="d2h-lines-added">+{{ file.addedLines }}</span>
-                            <span class="d2h-lines-deleted">-{{ file.deletedLines }}</span>
+                        <span class="ml-auto grid shrink-0 items-center gap-2"
+                            :class="props.selectionCounts ? 'grid-cols-[4rem_2rem]' : 'grid-cols-[4rem]'">
+                            <span class="d2h-file-stats !ml-0 w-full justify-end">
+                                <span class="d2h-lines-added">+{{ file.addedLines }}</span>
+                                <span class="d2h-lines-deleted">-{{ file.deletedLines }}</span>
+                            </span>
+                            <span v-if="getSelectionCount(file)" class="w-8 text-xs text-center"
+                                :class="getSelectionCountClass(file)"
+                                :title="getSelectionCountLabel(file)"
+                                :aria-label="getSelectionCountLabel(file)">
+                                {{ getSelectionCount(file) }}
+                            </span>
                         </span>
                     </span>
                 </li>

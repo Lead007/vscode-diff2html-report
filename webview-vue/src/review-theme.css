@@ -78,6 +78,7 @@ button { font-family: inherit; }
 .review-text-added { color: var(--review-success-foreground); }
 .review-text-deleted,
 .review-text-danger { color: var(--review-danger-foreground); }
+.review-text-warning { color: var(--vscode-editorWarning-foreground, #9a6700); }
 .review-surface { background-color: var(--review-surface); }
 .review-surface-subtle { background-color: var(--review-subtle-surface); }
 .review-surface-raised { background-color: var(--review-raised-surface); }
@@ -88,6 +89,12 @@ button { font-family: inherit; }
 	color: var(--review-button-foreground);
 }
 .review-function-header { background-color: var(--review-subtle-surface); }
+
+.legacy-diff-content .d2h-file-wrapper,
+.report-preview-change-item {
+	content-visibility: auto;
+	contain-intrinsic-size: auto 800px;
+}
 
 /* diff2html样式改写 */
 .dark,

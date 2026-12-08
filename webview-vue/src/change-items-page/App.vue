@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import { Check, Delete, Document, Download, Edit, Top } from '@element-plus/icons-vue';
+import { Check, Delete, Document, DocumentAdd, Download, Edit, Top } from '@element-plus/icons-vue';
 import DiffFile from './DiffFile.vue';
 import EntryTree from './EntryTree.vue';
 import ReportPreview from './ReportPreview.vue';
@@ -35,6 +35,12 @@ const diffFunctionsFiles = computed(() => diffFunctions.value.map((file) => ({
 // 当前所有文件中的变更函数总数。
 const diffFunctionsCount = computed(() => diffFunctionsFiles.value.reduce((sum, file) => sum + (file.functions?.length || 1), 0));
 
+// 仅在用户从文件导航中选择后才挂载差异详情，避免初始化整个变更集的 DOM。
+const selectedDiffFilePath = ref<string | null>(null);
+const selectedDiffFile = computed(() =>
+	diffFunctionsFiles.value.find(file => file.path === selectedDiffFilePath.value),
+);
+
 // 当前所有文件中的新增删除行总数
 const totalChanged = computed(() => {
 	const result = new TotalLineCount();
@@ -43,17 +49,39 @@ const totalChanged = computed(() => {
 });
 
 // 滚动跳转
-function scrollToDiffFile(filePath: string): void {
-    document.getElementById(getDiffFileId(filePath))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+async function scrollToDiffFile(filePath: string): Promise<void> {
+	selectedDiffFilePath.value = filePath;
+	await nextTick();
+	document.getElementById('diff-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function updateSelectedFunctionIds(ids: string[], selected: boolean): void {
+	const filePath = selectedDiffFilePath.value;
+	if (filePath) changeSelectedFunctionIds(filePath, ids, selected);
+}
+
+function updateSelectedFileLevelChangeIds(ids: string[], selected: boolean): void {
+	const filePath = selectedDiffFilePath.value;
+	if (filePath) changeSelectedFileLevelChangeIds(filePath, ids, selected);
+}
+
+function updateSelectedPath(selected: boolean): void {
+	const filePath = selectedDiffFilePath.value;
+	if (filePath) changeSelectedPath(filePath, selected);
 }
 
 // 已创建的更改说明列表。
 const changeItems = ref<ChangeItem[]>([]);
 const isPreviewingReport = ref(false);
-// 预览与编辑视图切换后回到页面顶部，避免停留在之前的滚动位置。
-watch(isPreviewingReport, async () => {
+// 编辑态锁死页面级滚动（左右栏各自独立滚动），预览/导出报告时恢复 body 滚动。
+watch(isPreviewingReport, async (previewing) => {
+	document.body.classList.toggle('edit-shell-active', !previewing);
 	await nextTick();
 	window.scrollTo({ top: 0, behavior: 'instant' });
+}, { immediate: true });
+
+onBeforeUnmount(() => {
+	document.body.classList.remove('edit-shell-active');
 });
 // 新增更改项表单的标题和描述草稿。
 const form = ref({ title: '', description: '' });
@@ -91,6 +119,10 @@ const selectedEntries = ref<ChangeEntry[]>([]);
 const activeChangeItem = computed(() => changeItems.value.find(item => item.id === editingChangeItemId.value));
 // 左侧勾选实际修改的数据：编辑态写入条目，新增态写入表单草稿。
 const activeEntries = computed(() => activeChangeItem.value?.entries ?? selectedEntries.value);
+const selectedDiffEntry = computed(() => {
+	const filePath = selectedDiffFile.value?.path;
+	return filePath ? activeEntries.value.find(entry => entry.filePath === filePath) : undefined;
+});
 // 当前待选/正在编辑的关联项数量。
 const selectedCount = computed(() => activeEntries.value.reduce((sum, entry) => {
 	// 没有函数和文件级变更明细时表示整文件关联，计为一项。
@@ -99,6 +131,53 @@ const selectedCount = computed(() => activeEntries.value.reduce((sum, entry) => 
 	}
 	return sum + (entry.functions?.size ?? 0) + (entry.fileLevelChanges?.size ?? 0);
 }, 0));
+
+// 汇总所有已创建更改项中每个文件被关联的唯一变更单元数。
+const changeItemSelectionCounts = computed(() => {
+	const unitsByFile = new Map<string, Set<string>>();
+	const selectedUnitsByFile = new Map<string, Set<string>>();
+	const wholeFileSelections = new Set<string>();
+
+	for (const file of diffFunctionsFiles.value) {
+		const unitIds = new Set<string>();
+		file.functions.forEach((fn, index) => {
+			unitIds.add(getChangedFunctionId(file.path, fn, index));
+		});
+		file.nonFunctionDiffBlocks.forEach((block, index) => {
+			unitIds.add(getFileLevelChangeId(file.path, block, index));
+		});
+		unitsByFile.set(file.path, unitIds);
+	}
+
+	for (const item of changeItems.value) {
+		for (const entry of item.entries) {
+			if (!entry.functions && !entry.fileLevelChanges) {
+				wholeFileSelections.add(entry.filePath);
+				continue;
+			}
+
+			let selectedUnits = selectedUnitsByFile.get(entry.filePath);
+			if (!selectedUnits) {
+				selectedUnits = new Set<string>();
+				selectedUnitsByFile.set(entry.filePath, selectedUnits);
+			}
+			entry.functions?.forEach((_fn, id) => selectedUnits.add(id));
+			entry.fileLevelChanges?.forEach((_block, id) => selectedUnits.add(id));
+		}
+	}
+
+	const counts = new Map<string, { selected: number; total: number }>();
+	for (const [filePath, unitIds] of unitsByFile) {
+		const total = unitIds.size || 1;
+		const selected = unitIds.size === 0
+			? (wholeFileSelections.has(filePath) ? 1 : 0)
+			: wholeFileSelections.has(filePath)
+				? unitIds.size
+				: [...(selectedUnitsByFile.get(filePath) ?? [])].filter(id => unitIds.has(id)).length;
+		counts.set(filePath, { selected, total });
+	}
+	return counts;
+});
 
 // 深拷贝关联项数组及其中的函数 Map，避免草稿和已保存数据共享容器。
 function cloneEntries(entries: ChangeEntry[]): ChangeEntry[] {
@@ -409,7 +488,7 @@ function exportReport(darkMode: boolean): void {
 	<ReportPreview v-if="isPreviewingReport" :items="changeItems" :files="diffFunctionsFiles" :labels="props.labels"
 		:initial-dark-mode="initialDarkMode" :configs="props.configs" :report-meta="props.reportMeta"
 		@back="isPreviewingReport = false" @export="exportReport" />
-	<div v-else class="min-h-screen">
+	<div v-else class="h-screen flex flex-col overflow-hidden">
 		<MyHeader :title="props.labels.appTitle" :subtitle="props.labels.subtitle">
 			<template #icon>
 				<Document />
@@ -421,53 +500,62 @@ function exportReport(darkMode: boolean): void {
 			</template>
 		</MyHeader>
 
-		<main class="p-6 review-surface min-h-screen">
-			<div class="flex items-center justify-between">
-				<div>
-					<h1 class="text-3xl font-bold review-text-primary mb-2">{{ props.labels.pageTitle }}</h1>
-					<p class="review-text-muted">{{ props.labels.pageDescription }}</p>
-					<p class="text-sm review-text-muted">
-						{{ formatLabel(props.labels.lineCountContent, String(totalChanged.addedLines),
-							String(totalChanged.deletedLines)) }}
-					</p>
-				</div>
-			</div>
+		<main class="review-surface flex-1 min-h-0 flex flex-col overflow-hidden p-4">
+			<el-splitter gutter="20" class="flex-1 min-h-0">
+				<el-splitter-panel :collapsible="true" size="66%" min="15%" class="relative h-full min-h-0 min-w-0 !overflow-hidden">
+					<div id="left-scroll" class="h-full overflow-auto overscroll-contain">
+						<div class="mb-6">
+							<h1 class="text-3xl font-bold review-text-primary mb-2">{{ props.labels.pageTitle }}</h1>
+							<p class="review-text-muted">{{ props.labels.pageDescription }}</p>
+							<p class="text-sm review-text-muted">
+								{{ formatLabel(props.labels.lineCountContent, String(totalChanged.addedLines),
+									String(totalChanged.deletedLines)) }}
+							</p>
+						</div>
 
-			<DiffFileList :diff-files="diffFiles" :labels="props.labels" @scroll-to-diff-file="scrollToDiffFile" />
+						<DiffFileList :diff-files="diffFiles" :labels="props.labels"
+							:selection-counts="changeItemSelectionCounts" :show-file-diff-title="true"
+							@scroll-to-diff-file="scrollToDiffFile" />
 
-			<el-splitter gutter="20" class="diff-columns">
-				<el-splitter-panel :collapsible="true" size="66%" class="diff-column mr-4">
-					<el-card class="diff-panel" shadow="never">
-						<template #header>
-							<div class="min-h-[34px] flex items-center justify-between">
+						<section id="diff-panel">
+							<div class="min-h-[34px] flex items-center justify-between px-[17px] py-[5px]">
 								<div>
-									<strong>{{ props.labels.fileSymbols }} <el-tag round>{{ diffFunctionsCount }}</el-tag></strong>
-									<div class="text-xs">{{ editingChangeItemId === null ? props.labels.selectSymbolsHint :
+									<strong class="text-xl">{{ props.labels.fileSymbols }} <el-tag round>{{ diffFunctionsCount }}</el-tag></strong>
+									<div class="text-xs mt-1">{{ editingChangeItemId === null ? props.labels.selectSymbolsHint :
 										props.labels.updateSelectionHint }}</div>
 								</div>
-								<span class="text-xs">{{ formatLabel(props.labels.selectedCount, String(selectedCount)) }}</span>
+								<span class="text-sm">{{ formatLabel(props.labels.selectedCount, String(selectedCount)) }}</span>
 							</div>
-						</template>
 
-						<template v-for="file in diffFunctionsFiles" :key="file.path">
-							<div :id="getDiffFileId(file.path)">
-								<DiffFile :item="file" :entry="activeEntries.find(entry => entry.filePath === file.path)"
-									:labels="props.labels" view-type="line-by-line"
-									@update:selected-function-ids="(ids, selected) => changeSelectedFunctionIds(file.path, ids, selected)"
-									@update:selected-file-level-change-ids="(ids, selected) => changeSelectedFileLevelChangeIds(file.path, ids, selected)"
-									@update:selected-path="(selected) => changeSelectedPath(file.path, selected)" />
+							<div class="p-[13px]">
+								<div v-if="selectedDiffFile" :id="getDiffFileId(selectedDiffFile.path)">
+									<DiffFile :item="selectedDiffFile" :entry="selectedDiffEntry"
+											:labels="props.labels" view-type="line-by-line"
+											@update:selected-function-ids="updateSelectedFunctionIds"
+											@update:selected-file-level-change-ids="updateSelectedFileLevelChangeIds"
+											@update:selected-path="updateSelectedPath" />
+								</div>
+								<div v-else class="flex min-h-48 flex-col items-center justify-center gap-2 rounded-lg border border-dashed review-border p-8 text-center review-text-muted">
+									<DocumentAdd class="h-8 w-8 shrink-0 review-text-accent" aria-hidden="true" />
+									<span class="text-base">{{ props.labels.selectFileToView }}</span>
+								</div>
 							</div>
-						</template>
-					</el-card>
+						</section>
+
+					</div>
+
+					<el-backtop target="#left-scroll" :right="32" :bottom="32" class="review-backtop review-backtop--left" :visibility-height="200" :title="props.labels.backToTopFiles">
+						<span class="codicon codicon-list-flat text-2xl" aria-hidden="true" />
+					</el-backtop>
 				</el-splitter-panel>
-				<el-splitter-panel :collapsible="true" class="diff-column ml-4">
+				<el-splitter-panel id="right-scroll" :collapsible="true" min="15%" class="h-full min-h-0 overflow-auto overscroll-contain p-4">
 					<el-card
-						class="[&>.el-card__header]:px-[17px] [&>.el-card__header]:py-[14px] [&>.el-card__body]:p-4"
+						class="[&>.el-card__header]:px-[17px] [&>.el-card__header]:py-[14px] [&>.el-card__body]:p-4 mt-2"
 						shadow="never">
 						<template #header>
-							<div class="min-h-[34px] flex items-center justify-between">
+							<div class="min-h-[34px] flex items-center">
 								<div>
-									<strong>{{ props.labels.changeItems }}</strong>
+									<strong class="text-base">{{ props.labels.changeItems }}</strong>
 									<div class="mt-1 text-xs review-text-muted">{{ props.labels.changeItemsDescription }}</div>
 								</div>
 							</div>
@@ -477,9 +565,8 @@ function exportReport(darkMode: boolean): void {
 							<!--新增更改项-->
 							<el-collapse-item name="add">
 								<template #title>
-									<div class="min-h-[34px] flex w-full items-center justify-between">
+									<div class="min-h-[34px] flex w-full items-center">
 										<strong>{{ props.labels.addChangeItem }}</strong>
-										<el-tag round>{{ changeItems.length }}</el-tag>
 									</div>
 								</template>
 								<el-form label-position="top"
@@ -500,6 +587,7 @@ function exportReport(darkMode: boolean): void {
 										</div>
 										<EntryTree v-if="selectedEntries.length !== 0" :entries="selectedEntries"
 											:labels="props.labels" :can-edit="true"
+											@select-file="scrollToDiffFile"
 											@remove-entry="(filePath) => changeSelectedPath(filePath, false)"
 											@remove-function="(filePath, functionId) => changeSelectedFunctionIds(filePath, [functionId], false)"
 											@remove-file-level-change="(filePath, changeId) => changeSelectedFileLevelChangeIds(filePath, [changeId], false)" />
@@ -512,7 +600,7 @@ function exportReport(darkMode: boolean): void {
 						</el-collapse>
 						<div class="mb-[9px] mt-4 flex items-center justify-between gap-3">
 								<strong>{{ props.labels.addedChangeItems }}</strong>
-								<span class="text-xs review-text-muted">{{ formatLabel(props.labels.changeItemCount, String(changeItems.length)) }}</span>
+								<el-tag round>{{ changeItems.length }}</el-tag>
 						</div>
 						<el-empty v-if="changeItems.length === 0"
 								class="!py-2 [&_.el-empty__description_p]:text-[11px]" :description="props.labels.emptyChangeItems"
@@ -547,6 +635,7 @@ function exportReport(darkMode: boolean): void {
 										</div>
 										<EntryTree v-else :entries="item.entries" :can-edit="true"
 											:labels="props.labels"
+											@select-file="scrollToDiffFile"
 											@remove-entry="(filePath) => changeSelectedPath(filePath, false)"
 											@remove-function="(filePath, functionId) => changeSelectedFunctionIds(filePath, [functionId], false)"
 											@remove-file-level-change="(filePath, changeId) => changeSelectedFileLevelChangeIds(filePath, [changeId], false)" />
@@ -557,19 +646,19 @@ function exportReport(darkMode: boolean): void {
 										class="my-2 mt-[5px] text-[11px] review-text-muted [overflow-wrap:anywhere] whitespace-pre-wrap">
 										{{ item.description }}</p>
 									<EntryTree v-if="item.entries.length !== 0" :entries="item.entries" :labels="props.labels"
-										:can-edit="false" />
+										:can-edit="false" @select-file="scrollToDiffFile" />
 								</template>
 							</el-collapse-item>
 						</el-collapse>
 					</el-card>
 				</el-splitter-panel>
-			</el-splitter>
 
-			<el-backtop :right="50" :bottom="100" class="review-backtop">
-				<el-icon class="text-2xl">
-					<Top />
-				</el-icon>
-			</el-backtop>
+				<el-backtop target="#right-scroll" :right="32" :bottom="32" class="review-backtop review-backtop--right" :visibility-height="200" :title="props.labels.backToTopChangeItems">
+					<el-icon class="text-2xl">
+						<Top />
+					</el-icon>
+				</el-backtop>
+			</el-splitter>
 		</main>
 	</div>
 </template>

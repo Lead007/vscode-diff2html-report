@@ -59,16 +59,20 @@
 	border-color: var(--review-border) !important;
 }
 
-/* 桌面端左右栏独立滚动；滚动边界可继续传递给全局页面。 */
-.diff-columns { height: 100vh; min-height: 260px; }
-.diff-column { height: 100%; min-height: 0; overflow-y: auto; overscroll-behavior-y: auto; padding-top: 16px; }
+/* 编辑态锁死页面级滚动（左右栏各自滚动）；预览/导出报告时移除该类恢复 body 滚动。 */
+body.edit-shell-active { overflow: hidden; }
 
-/* Element Plus 卡片基础边框与差异面板内边距。 */
+/* 左右回到顶部按钮相对各自容器定位，固定在可视区右下角、不随内容滚动。 */
+.review-backtop--left.el-backtop,
+.review-backtop--right.el-backtop { position: absolute; }
+
+/* 左栏按钮使用主题色，与右栏默认色区分。 */
+.review-backtop--left.el-backtop { color: var(--review-accent-foreground); }
+
+/* Element Plus 卡片基础边框与右侧差异面板样式。 */
 .el-card { --el-card-border-color: var(--review-border); border-radius: 10px; }
-.diff-panel>.el-card__header { padding: 14px 17px; }
-.diff-panel>.el-card__body { padding: 13px; }
 
 /* Diff2Html 行号回归表格布局，确保与代码行同步滚动。 */
-.diff-panel .d2h-file-diff { overflow: visible; }
-.diff-panel .d2h-code-linenumber { display: table-cell; position: static; min-width: 7.5em; }
-.diff-panel .d2h-code-line { width: auto; padding: 0 8px; }
+#diff-panel .d2h-file-diff { overflow: visible; }
+#diff-panel .d2h-code-linenumber { display: table-cell; position: static; min-width: 7.5em; }
+#diff-panel .d2h-code-line { width: auto; padding: 0 8px; }

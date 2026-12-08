@@ -87,10 +87,13 @@ export interface DiffReviewLabels extends SharedLabels {
 	pageDescription: string;
 	filesChanged: string;
 	fileSymbols: string;
+	selectFileToView: string;
 	selectSymbolsHint: string;
 	updateSelectionHint: string;
 	selectedCount: string;
 	changeItemCount: string;
+	backToTopFiles: string;
+	backToTopChangeItems: string;
 	changeItems: string;
 	changeItemsDescription: string;
 	addChangeItem: string;
@@ -125,6 +128,7 @@ export interface DiffReviewLabels extends SharedLabels {
 	renamed: string;
 	selectAllSymbolsInFile: string;
 	selectFile: string;
+	showFileDiff: string;
 	selectSymbol: string;
 	selectFileLevelChange: string;
 	fileTooBig: string;
@@ -132,6 +136,7 @@ export interface DiffReviewLabels extends SharedLabels {
 	fileWithoutChanges: string;
 	fileSymbolError: string;
 	fileLevelChanges: string;
+	changeItemSelectionCount: string;
 }
 
 export interface DiffReviewConfigs {
