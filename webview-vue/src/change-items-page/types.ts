@@ -29,6 +29,17 @@ export function getDiffFileId(filePath: string): string {
 	return `diff-file-${encodeURIComponent(filePath)}`;
 }
 
+/**
+ * 返回文件在报告中的展示路径。
+ * 删除文件在 diff2html 中的 newName 是 `/dev/null`，需要回退到 oldName，
+ * 否则文件列表、锚点和选中计数会指向一个不存在的文件。
+ */
+export function getDiffFileDisplayPath(file: DiffFile): string {
+	return file.isDeleted || !file.newName || file.newName.includes('dev/null')
+		? file.oldName
+		: file.newName;
+}
+
 export function getChangedFunctionId(filePath: string, fn: ChangedFunction, fallbackIndex: number): string {
 	return JSON.stringify([
 		filePath,

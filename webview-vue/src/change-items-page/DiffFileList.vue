@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import FileIcon from './FileIcon.vue';
 import { DiffFile } from 'diff2html/lib/types';
-import { DiffReviewLabels, getDiffFileId } from './types';
+import { DiffReviewLabels, getDiffFileDisplayPath, getDiffFileId } from './types';
 import { formatLabel } from '../shared';
 import { filenameDiff } from 'diff2html/lib/render-utils.js';
 
@@ -18,7 +18,7 @@ const emit = defineEmits<{
 }>();
 
 function getSelectionCount(file: DiffFile): string | undefined {
-    const count = props.selectionCounts?.get(file.newName || file.oldName);
+    const count = props.selectionCounts?.get(getDiffFileDisplayPath(file));
     return count
         ? `${count.selected}/${count.total}`
         : undefined;
@@ -27,7 +27,7 @@ function getSelectionCountLabel(file: DiffFile): string {
     return formatLabel(props.labels.changeItemSelectionCount, String(getSelectionCount(file)));
 }
 function getSelectionCountClass(file: DiffFile): string {
-    const count = props.selectionCounts?.get(file.newName || file.oldName);
+    const count = props.selectionCounts?.get(getDiffFileDisplayPath(file));
     if (!count || count.selected === 0) return 'review-text-danger';
     if (count.selected === count.total) return 'review-text-added';
     return 'review-text-warning';
@@ -46,13 +46,13 @@ function getSelectionCountClass(file: DiffFile): string {
         </template>
         <div class="d2h-file-list-wrapper d2h-light-color-scheme">
             <ol class="d2h-file-list">
-                <li v-for="file in props.diffFiles" :key="file.newName || file.oldName" class="d2h-file-list-line">
+                <li v-for="file in props.diffFiles" :key="getDiffFileDisplayPath(file)" class="d2h-file-list-line">
                     <span class="d2h-file-name-wrapper">
                         <FileIcon :file :labels="props.labels" />
-                        <a :href="`#${getDiffFileId(file.newName || file.oldName)}`"
+                        <a :href="`#${getDiffFileId(getDiffFileDisplayPath(file))}`"
                             :title="props.showFileDiffTitle ? props.labels.showFileDiff : undefined"
                             class="d2h-file-name cursor-pointer hover:underline"
-                            @click.prevent="emit('scrollToDiffFile', file.newName || file.oldName)">
+                            @click.prevent="emit('scrollToDiffFile', getDiffFileDisplayPath(file))">
                             {{ filenameDiff(file) }}
                         </a>
                         <span class="ml-auto grid shrink-0 items-center gap-2"

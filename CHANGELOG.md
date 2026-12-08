@@ -4,6 +4,12 @@ All notable changes to the "diff2html-report" extension will be documented in th
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
+## [Unreleased]
+
+### Fixed
+
+- Fixed files deleted in the selected revision not opening from the file list on the Change Item page. The file list, anchors, and per-file selection counts now all use the old path for deleted files; previously they used `/dev/null`, so the diff panel showed the empty state, selection counts were missing, and multiple deleted files produced duplicate list keys.
+
 ## [0.9.1] - 2026-12-07
 
 ### Changed
@@ -231,6 +237,7 @@ Fix the bug that on the Diff Review page, the old and new line numbers may be ar
 
 Initial release.
 
+[Unreleased]: https://github.com/Lead007/vscode-diff2html-report/compare/0.9.1...HEAD
 [0.9.1]: https://github.com/Lead007/vscode-diff2html-report/releases/tag/0.9.1
 [0.9.0]: https://github.com/Lead007/vscode-diff2html-report/releases/tag/0.9.0
 [0.8.1]: https://github.com/Lead007/vscode-diff2html-report/releases/tag/0.8.1
