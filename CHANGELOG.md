@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [0.9.2] - 2026-12-09
 
+### Added
+
+- The Change Item editor now shows whether each changed symbol and file-level change is associated with any change item. A compact status icon indicates the state, with a tooltip explaining it.
+
+- File-level changes now show whether their contents were added, deleted, or modified, and also show a renamed badge when the file was renamed.
+
 ### Changed
 
 - Clicking a file in the Change Item page file list no longer forces the diff panel to scroll into view when the file list is short. The page scrolls to the diff panel only when the file list occupies more than half of the viewport height, or when the file is selected from a change item tree with **Show file diff**.

@@ -425,6 +425,7 @@ suite('Changed function symbols', () => {
 		);
 
 		assert.ok(files[0].functions.length > 0);
+		assert.deepStrictEqual(files[0].nonFunctionDiffBlocks.map(block => block.kind), ['added']);
 		const fileLevelLines = files[0].nonFunctionDiffBlocks.flatMap(block => block.lines);
 		assert.ok(fileLevelLines.some(line =>
 			line.type === 'insert' && line.content.includes('const setting = true;')
@@ -555,7 +556,7 @@ suite('Changed function symbols', () => {
 
 	test('reports functions in a deleted file as deleted', async () => {
 		registerAllFunctionSymbols();
-		await fs.writeFile(path.join(repositoryPath, 'gone.txt'), 'function gone() {\n  return 1;\n}\n');
+		await fs.writeFile(path.join(repositoryPath, 'gone.txt'), 'const top = 1;\nfunction gone() {\n  return 1;\n}\n');
 		await runGit(['add', 'gone.txt']);
 		await runGit(['commit', '-qm', 'add gone file']);
 		const base = (await runGit(['rev-parse', 'HEAD'])).trim();
@@ -570,6 +571,7 @@ suite('Changed function symbols', () => {
 			files[0].functions.map(fn => [fn.name, fn.kind]),
 			[['gone', 'deleted']]
 		);
+		assert.deepStrictEqual(files[0].nonFunctionDiffBlocks.map(block => block.kind), ['deleted']);
 	});
 
 	test('reports a signature-only change as modified', async () => {
@@ -634,6 +636,7 @@ suite('Changed function symbols', () => {
 
 		assert.strictEqual(files[0].functions.length, 0);
 		assert.strictEqual(files[0].symbolProviderAvailable, false);
+		assert.deepStrictEqual(files[0].nonFunctionDiffBlocks.map(block => block.kind), ['modified']);
 		const fileLevelLines = files[0].nonFunctionDiffBlocks.flatMap(block => block.lines);
 		assert.ok(fileLevelLines.some(line =>
 			line.type === 'insert' && line.content.includes('return 2;')

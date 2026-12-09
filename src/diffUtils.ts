@@ -1,6 +1,15 @@
 import { diffArrays, diffWordsWithSpace } from "diff";
 import { DiffBlock, DiffFile, DiffLine, LineType } from "diff2html/lib/types";
 
+export type ChangeKind = 'added' | 'deleted' | 'modified';
+
+export function getChangeKind(hasOldVersion: boolean, hasNewVersion: boolean): ChangeKind {
+    if (hasOldVersion && hasNewVersion) { return 'modified'; }
+    if (hasOldVersion) { return 'deleted'; }
+    if (hasNewVersion) { return 'added'; }
+    throw new Error('Cannot classify a change without old-version or new-version content.');
+}
+
 interface DiffTextPart {
     type: 'context' | 'insert' | 'delete';
     text: string;

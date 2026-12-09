@@ -5,8 +5,14 @@ import * as vscode from 'vscode';
 import { diffArrays } from 'diff';
 import { LineType } from 'diff2html/lib/types';
 import type { DiffBlock, DiffFile, DiffLine } from 'diff2html/lib/types';
+import { getChangeKind } from './diffUtils';
+import type { ChangeKind } from './diffUtils';
 import { execCmdAsync } from './scmHelper';
 import { appendLog } from './logger';
+
+export interface ChangedFileLevelDiffBlock extends DiffBlock {
+	kind: ChangeKind;
+}
 
 /**
  * @brief 某个文件中发生变化的函数及其差异块。
@@ -15,7 +21,7 @@ export interface ChangedFunction {
 	name: string;
 	detail?: string;
 	symbolKind: vscode.SymbolKind;
-	kind: 'added' | 'deleted' | 'modified';
+	kind: ChangeKind;
 	oldRange?: vscode.Range;
 	newRange?: vscode.Range;
 	diffBlocks: DiffBlock[];
@@ -28,7 +34,7 @@ export interface ChangedFileFunctions {
 	path: string;
 	diffInfo: DiffFile;
 	functions: ChangedFunction[];
-	nonFunctionDiffBlocks: DiffBlock[];
+	nonFunctionDiffBlocks: ChangedFileLevelDiffBlock[];
 	symbolProviderAvailable: boolean;
 	skipReason?: 'binary' | 'tooBig';
 	error?: string;
@@ -329,11 +335,12 @@ function pairFunctionsByDiffBlocks(
 		}
 		matchedOld.add(oldSymbol);
 		matchedNew.add(newSymbol);
+		const kind = getChangeKind(true, true);
 		changes.push({
 			name: newSymbol.name,
 			detail: newSymbol.detail,
 			symbolKind: newSymbol.kind,
-			kind: 'modified',
+			kind,
 			oldRange: oldSymbol.range,
 			newRange: newSymbol.range,
 			diffBlocks: createFunctionDiffBlocks(
@@ -342,7 +349,7 @@ function pairFunctionsByDiffBlocks(
 				newSource,
 				newSymbol.range,
 				options,
-				'modified'
+				kind
 			)
 		});
 	};
@@ -388,11 +395,12 @@ function pairFunctionsByDiffBlocks(
 		if (matchedOld.has(oldSymbol)) {
 			continue;
 		}
+		const kind = getChangeKind(true, false);
 		changes.push({
 			name: oldSymbol.name,
 			detail: oldSymbol.detail,
 			symbolKind: oldSymbol.kind,
-			kind: 'deleted',
+			kind,
 			oldRange: oldSymbol.range,
 			diffBlocks: createFunctionDiffBlocks(
 				oldSource,
@@ -400,7 +408,7 @@ function pairFunctionsByDiffBlocks(
 				undefined,
 				undefined,
 				options,
-				'deleted'
+				kind
 			)
 		});
 	}
@@ -410,11 +418,12 @@ function pairFunctionsByDiffBlocks(
 		if (matchedNew.has(newSymbol)) {
 			continue;
 		}
+		const kind = getChangeKind(false, true);
 		changes.push({
 			name: newSymbol.name,
 			detail: newSymbol.detail,
 			symbolKind: newSymbol.kind,
-			kind: 'added',
+			kind,
 			newRange: newSymbol.range,
 			diffBlocks: createFunctionDiffBlocks(
 				undefined,
@@ -422,7 +431,7 @@ function pairFunctionsByDiffBlocks(
 				newSource,
 				newSymbol.range,
 				options,
-				'added'
+				kind
 			)
 		});
 	}
@@ -945,8 +954,8 @@ function createNonFunctionDiffBlocks(
 	oldSymbols: SourceSymbol[],
 	newSymbols: SourceSymbol[],
 	contextLines: number
-): DiffBlock[] {
-	const result: DiffBlock[] = [];
+): ChangedFileLevelDiffBlock[] {
+	const result: ChangedFileLevelDiffBlock[] = [];
 
 	for (const block of blocks) {
 		const changedIndices = block.lines
@@ -1000,11 +1009,16 @@ function createNonFunctionDiffBlocks(
 					newStartLine++;
 				}
 			}
+			const lines = block.lines.slice(range.start, range.end + 1);
 			result.push({
 				oldStartLine,
 				newStartLine,
 				header: block.header,
-				lines: block.lines.slice(range.start, range.end + 1)
+				lines,
+				kind: getChangeKind(
+					lines.some(line => line.type === LineType.DELETE),
+					lines.some(line => line.type === LineType.INSERT),
+				),
 			});
 		}
 	}

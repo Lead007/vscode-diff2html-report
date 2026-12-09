@@ -1,6 +1,6 @@
 import { LineType } from 'diff2html/lib/types';
 import type { DiffBlock, DiffFile } from 'diff2html/lib/types';
-import type { ChangedFileFunctions, ChangedFunction } from '../../../src/documentSymbols';
+import type { ChangedFileFunctions, ChangedFileLevelDiffBlock, ChangedFunction } from '../../../src/documentSymbols';
 import type { SharedLabels, ReportMeta } from '../shared';
 import { ExportContent, ExportData } from '../../../src/htmlTemplate';
 
@@ -141,6 +141,8 @@ export interface DiffReviewLabels extends SharedLabels {
 	selectFile: string;
 	showFileDiff: string;
 	selectSymbol: string;
+	selectedInChangeItems: string;
+	notSelectedInChangeItems: string;
 	selectFileLevelChange: string;
 	fileTooBig: string;
 	fileIsBinary: string;
@@ -159,7 +161,7 @@ export interface DiffReviewConfigs {
 export interface ChangeEntry {
 	filePath: string;
 	functions?: Map<string, ChangedFunction>;
-	fileLevelChanges?: Map<string, DiffBlock>;
+	fileLevelChanges?: Map<string, ChangedFileLevelDiffBlock>;
 }
 
 export interface ChangeItem {
