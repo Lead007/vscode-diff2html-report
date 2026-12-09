@@ -42,7 +42,7 @@ That's it. The exported file opens in any browser, needs no extension installed,
 sent by email, attached to a ticket, or committed to a `docs/` folder.
 
 To keep the interactive review page out of VS Code, choose **Generate Diff Report in Browser** or **Generate Change Item Report in Browser** from the extension's report menu or Command Palette.
-The browser page is served locally while VS Code is running; its temporary link expires after an hours. Exporting from the browser downloads the standalone HTML file directly.
+The browser page is served locally while VS Code is running; its temporary link expires after an hour. Exporting from the browser downloads the standalone HTML file directly.
 
 ### Two commands, two kinds of report
 

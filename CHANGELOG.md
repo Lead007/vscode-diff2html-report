@@ -4,6 +4,20 @@ All notable changes to the "diff2html-report" extension will be documented in th
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.9.2] - 2026-12-09
+
+### Changed
+
+- Clicking a file in the Change Item page file list no longer forces the diff panel to scroll into view when the file list is short. The page scrolls to the diff panel only when the file list occupies more than half of the viewport height, or when the file is selected from a change item tree with **Show file diff**.
+
+### Fixed
+
+- Fixed files deleted in the selected revision not opening from the file list on the Change Item page. The file list, anchors, and per-file selection counts now all use the old path for deleted files; previously they used `/dev/null`, so the diff panel showed the empty state, selection counts were missing, and multiple deleted files produced duplicate list keys.
+
+- The file list in the change-item report (preview and exported HTML) is now rendered as plain text instead of a link, since the same file can appear in multiple change items and a per-file anchor would be duplicated and ambiguous.
+
+- Fixed printing and PDF export of the report: off-screen file blocks and change-item cards are now fully rendered when printing, and the diff containers no longer clip their content, so pages are not left blank or mispaginated by the estimated placeholder heights.
+
 ## [0.9.1] - 2026-12-07
 
 ### Changed
@@ -231,6 +245,7 @@ Fix the bug that on the Diff Review page, the old and new line numbers may be ar
 
 Initial release.
 
+[0.9.2]: https://github.com/Lead007/vscode-diff2html-report/releases/tag/0.9.2
 [0.9.1]: https://github.com/Lead007/vscode-diff2html-report/releases/tag/0.9.1
 [0.9.0]: https://github.com/Lead007/vscode-diff2html-report/releases/tag/0.9.0
 [0.8.1]: https://github.com/Lead007/vscode-diff2html-report/releases/tag/0.8.1

@@ -96,6 +96,21 @@ button { font-family: inherit; }
 	contain-intrinsic-size: auto 800px;
 }
 
+/* 打印/导出 PDF 时完整渲染离屏内容，并取消差异区域的滚动裁剪。 */
+@media print {
+	.legacy-diff-content .d2h-file-wrapper,
+	.report-preview-change-item {
+		content-visibility: visible;
+		contain-intrinsic-size: auto;
+	}
+
+	.report-theme .d2h-file-diff,
+	.report-theme .el-card__body,
+	.report-theme .d2h-file-side-diff {
+		overflow: visible;
+	}
+}
+
 /* diff2html样式改写 */
 .dark,
 .dark .d2h-light-color-scheme,
