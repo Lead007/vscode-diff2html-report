@@ -3,9 +3,10 @@ import { computed } from 'vue';
 import { getFileIcon } from 'diff2html/lib/render-utils';
 import '@vscode/codicons/dist/codicon.css';
 import type { DiffBlock } from 'diff2html/lib/types';
-import type { ChangedFileFunctions, ChangedFunction } from '../../../src/documentSymbols';
+import type { ChangedFileFunctions, ChangedFileLevelDiffBlock, ChangedFunction } from '../../../src/documentSymbols';
 import { alignDiffLines } from '../../../src/diffUtils';
 import type { DiffBlockParsed } from '../../../src/diffUtils';
+import type { ChangeKind } from '../../../src/diffUtils';
 import DiffLineByLine from './DiffLineByLine.vue';
 import { getChangedFunctionId, getFileBlockLine, getFileLevelChangeId, getRangeStartLine } from './types';
 import type { ChangeEntry, DiffReviewLabels } from './types';
@@ -17,6 +18,7 @@ const props = defineProps<{
     entry?: ChangeEntry;
     labels: DiffReviewLabels;
     displayOnly?: boolean;
+    selectedChangeIds?: ReadonlySet<string>;
     viewType: 'line-by-line' | 'side-by-side';
 }>();
 const emit = defineEmits<{
@@ -51,13 +53,13 @@ function getAlignedDiffLines(blocks: DiffBlock[]): DiffBlockParsed[] {
 
 type DisplayItem =
     | { type: 'function'; key: string; line: number; fn: ChangedFunction; functionIndex: number }
-    | { type: 'file'; key: string; line: number; block: DiffBlock; blockId: string };
+    | { type: 'file'; key: string; line: number; block: ChangedFileLevelDiffBlock; blockId: string };
 
 const fileLevelChangeIds = computed(() =>
     nonFunctionDiffBlocks.value.map((block, index) => getFileLevelChangeId(props.item.path, block, index)),
 );
 
-function getFunctionBadge(kind: 'added' | 'deleted' | 'modified') {
+function getFunctionBadge(kind: ChangeKind) {
     switch (kind) {
         case 'added':
             return { class: 'review-text-added', text: props.labels.added };
@@ -66,6 +68,14 @@ function getFunctionBadge(kind: 'added' | 'deleted' | 'modified') {
         case 'modified':
             return { class: 'review-text-accent', text: props.labels.changed };
     }
+}
+
+function getFileLevelBadges(block: ChangedFileLevelDiffBlock) {
+    const badges = [getFunctionBadge(block.kind)];
+    if (tag.value === 'file-renamed') {
+        badges.push({ class: 'review-text-accent', text: props.labels.renamed });
+    }
+    return badges;
 }
 
 const symbolIconMap: Record<number, string> = {
@@ -151,6 +161,16 @@ function toggleFunctionSelection(fn: ChangedFunction, functionIndex: number, sel
     emit('update:selectedFunctionIds', [id], selected);
 }
 
+function isChangeSelectedInChangeItems(id: string): boolean {
+    return props.selectedChangeIds?.has(id) ?? false;
+}
+
+function getChangeSelectionLabel(id: string): string {
+    return isChangeSelectedInChangeItems(id)
+        ? props.labels.selectedInChangeItems
+        : props.labels.notSelectedInChangeItems;
+}
+
 function toggleFileLevelChangeSelection(blockId: string, selected: boolean): void {
     emit('update:selectedFileLevelChangeIds', [blockId], selected);
 }
@@ -225,8 +245,22 @@ function toggleFileLevelChangeSelection(blockId: string, selected: boolean): voi
                                 <span
                                     class="flex h-5 w-5 shrink-0 items-center justify-center rounded review-surface-raised font-mono text-xs font-bold review-text-muted"
                                     aria-hidden="true">#</span>
-                                <span>{{ props.labels.fileLevelChanges }}</span>
-                                <el-checkbox v-if="!props.displayOnly" class="ml-auto shrink-0"
+                                <span class="min-w-0 flex-1 truncate">{{ props.labels.fileLevelChanges }}</span>
+                                <span v-for="badge in getFileLevelBadges(displayItem.block)" :key="badge.text"
+                                    :class="badge.class"
+                                    class="shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide">
+                                    {{ badge.text }}
+                                </span>
+                                <span v-if="!props.displayOnly"
+                                    class="inline-flex h-5 w-5 shrink-0 items-center justify-center text-sm"
+                                    role="img"
+                                    :title="getChangeSelectionLabel(displayItem.blockId)"
+                                    :aria-label="getChangeSelectionLabel(displayItem.blockId)"
+                                    :class="isChangeSelectedInChangeItems(displayItem.blockId) ? 'review-text-added' : 'review-text-muted'">
+                                    <span aria-hidden="true"
+                                        :class="isChangeSelectedInChangeItems(displayItem.blockId) ? 'codicon codicon-check' : 'codicon codicon-circle-outline'" />
+                                </span>
+                                <el-checkbox v-if="!props.displayOnly" class="ml-2 shrink-0"
                                     :model-value="props.entry?.fileLevelChanges?.has(displayItem.blockId)"
                                     :title="formatLabel(props.labels.selectFileLevelChange, String(displayItem.line))"
                                     :aria-label="formatLabel(props.labels.selectFileLevelChange, String(displayItem.line))"
@@ -254,6 +288,15 @@ function toggleFileLevelChangeSelection(blockId: string, selected: boolean): voi
                                     :class="badge.class"
                                     class="shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide">
                                     {{ badge.text }}
+                                </span>
+                                <span v-if="!props.displayOnly"
+                                    class="inline-flex h-5 w-5 shrink-0 items-center justify-center text-sm"
+                                    role="img"
+                                    :title="getChangeSelectionLabel(getChangedFunctionId(props.item.path, displayItem.fn, displayItem.functionIndex))"
+                                    :aria-label="getChangeSelectionLabel(getChangedFunctionId(props.item.path, displayItem.fn, displayItem.functionIndex))"
+                                    :class="isChangeSelectedInChangeItems(getChangedFunctionId(props.item.path, displayItem.fn, displayItem.functionIndex)) ? 'review-text-added' : 'review-text-muted'">
+                                    <span aria-hidden="true"
+                                        :class="isChangeSelectedInChangeItems(getChangedFunctionId(props.item.path, displayItem.fn, displayItem.functionIndex)) ? 'codicon codicon-check' : 'codicon codicon-circle-outline'" />
                                 </span>
                                 <el-checkbox v-if="!props.displayOnly" class="ml-2 shrink-0"
                                     :model-value="props.entry?.functions?.has(getChangedFunctionId(props.item.path, displayItem.fn, displayItem.functionIndex))"

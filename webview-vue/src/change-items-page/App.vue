@@ -8,8 +8,7 @@ import ReportPreview from './ReportPreview.vue';
 import { getChangedFunctionId, getDiffFileId, getFileLevelChangeId, ChangeEntry, ChangeItem, DiffReviewData } from './types.js';
 import { formatLabel, getExportStyles, sendExport, TotalLineCount } from '../shared.js';
 import DiffFileList from './DiffFileList.vue';
-import type { ChangedFunction } from '../../../src/documentSymbols';
-import type { DiffBlock } from 'diff2html/lib/types';
+import type { ChangedFileLevelDiffBlock, ChangedFunction } from '../../../src/documentSymbols';
 import MyHeader from '../MyHeader.vue';
 
 // 扩展宿主传入的本次 Diff 文件和函数数据。
@@ -125,6 +124,27 @@ const activeEntries = computed(() => activeChangeItem.value?.entries ?? selected
 const selectedDiffEntry = computed(() => {
 	const filePath = selectedDiffFile.value?.path;
 	return filePath ? activeEntries.value.find(entry => entry.filePath === filePath) : undefined;
+});
+const selectedChangeIdsInChangeItems = computed(() => {
+	const file = selectedDiffFile.value;
+	if (!file) return new Set<string>();
+
+	const selectedIds = new Set<string>();
+	for (const item of changeItems.value) {
+		for (const entry of item.entries) {
+			if (entry.filePath !== file.path) continue;
+			if (!entry.functions && !entry.fileLevelChanges) {
+				file.functions.forEach((fn, index) => selectedIds.add(getChangedFunctionId(file.path, fn, index)));
+				file.nonFunctionDiffBlocks.forEach((block, index) =>
+					selectedIds.add(getFileLevelChangeId(file.path, block, index)),
+				);
+				continue;
+			}
+			entry.functions?.forEach((_fn, id) => selectedIds.add(id));
+			entry.fileLevelChanges?.forEach((_block, id) => selectedIds.add(id));
+		}
+	}
+	return selectedIds;
 });
 // 当前待选/正在编辑的关联项数量。
 const selectedCount = computed(() => activeEntries.value.reduce((sum, entry) => {
@@ -246,10 +266,10 @@ function changeSelectedFunctionIds(filePath: string, ids: string[], selected: bo
 function changeSelectedFileLevelChangeIds(filePath: string, ids: string[], selected: boolean) {
 	const file = diffFunctionsFiles.value.find(item => item.path === filePath);
 	if (!file) return;
-	const blocksById = new Map<string, DiffBlock>(
+	const blocksById = new Map<string, ChangedFileLevelDiffBlock>(
 		file.nonFunctionDiffBlocks.map((block, index) => [getFileLevelChangeId(filePath, block, index), block]),
 	);
-	const selectedBlocks = new Map<string, DiffBlock>();
+	const selectedBlocks = new Map<string, ChangedFileLevelDiffBlock>();
 	for (const id of ids) {
 		const block = blocksById.get(id);
 		if (block) {
@@ -533,7 +553,8 @@ function exportReport(darkMode: boolean): void {
 							<div class="p-[13px]">
 								<div v-if="selectedDiffFile" :id="getDiffFileId(selectedDiffFile.path)">
 									<DiffFile :item="selectedDiffFile" :entry="selectedDiffEntry"
-											:labels="props.labels" view-type="line-by-line"
+											:labels="props.labels" :selected-change-ids="selectedChangeIdsInChangeItems"
+											view-type="line-by-line"
 											@update:selected-function-ids="updateSelectedFunctionIds"
 											@update:selected-file-level-change-ids="updateSelectedFileLevelChangeIds"
 											@update:selected-path="updateSelectedPath" />
