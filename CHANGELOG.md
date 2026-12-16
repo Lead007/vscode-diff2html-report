@@ -4,6 +4,12 @@ All notable changes to the "diff2html-report" extension will be documented in th
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.9.3] - 2026-12-13
+
+### Fixed
+
+- Fixed deleting a change item from the editor. The confirmation dialog result was incorrectly treated as an object, preventing the item from being removed until the page was refreshed.
+
 ## [0.9.2] - 2026-12-09
 
 ### Added
@@ -251,6 +257,7 @@ Fix the bug that on the Diff Review page, the old and new line numbers may be ar
 
 Initial release.
 
+[0.9.3]: https://github.com/Lead007/vscode-diff2html-report/releases/tag/0.9.3
 [0.9.2]: https://github.com/Lead007/vscode-diff2html-report/releases/tag/0.9.2
 [0.9.1]: https://github.com/Lead007/vscode-diff2html-report/releases/tag/0.9.1
 [0.9.0]: https://github.com/Lead007/vscode-diff2html-report/releases/tag/0.9.0

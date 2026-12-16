@@ -346,16 +346,20 @@ function addChangeItem() {
 
 // 删除指定更改项；若它正处于编辑状态，同时退出编辑并清理折叠状态。
 async function removeChangeItem(itemId: number) {
-	const result = await ElMessageBox.confirm(
-		props.labels.deleteChangeItemConfirmation,
-		props.labels.deleteChangeItem,
-		{
-			confirmButtonText: props.labels.confirm,
-			cancelButtonText: props.labels.cancel,
-			type: 'warning',
-		},
-	);
-	if(result.action !== 'confirm') return;
+	try {
+		await ElMessageBox.confirm(
+			props.labels.deleteChangeItemConfirmation,
+			props.labels.deleteChangeItem,
+			{
+				confirmButtonText: props.labels.confirm,
+				cancelButtonText: props.labels.cancel,
+				type: 'warning',
+			},
+		);
+	} catch (error) {
+		if (error === 'cancel' || error === 'close') return;
+		throw error;
+	}
 	changeItems.value = changeItems.value.filter(item => item.id !== itemId);
 	collapseNames.value = collapseNames.value.filter(name => name !== `change-${itemId}`);
 	if (editingChangeItemId.value === itemId) {
